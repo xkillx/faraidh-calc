@@ -6,7 +6,7 @@ use crate::error::{FaraidhError, Result};
 
 #[derive(Clone)]
 pub struct Database {
-    pool: MySqlPool,
+    pub(crate) pool: MySqlPool,
 }
 
 impl Database {

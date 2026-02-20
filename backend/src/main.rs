@@ -1,3 +1,4 @@
+mod api;
 mod db;
 mod models;
 mod repository;
@@ -6,88 +7,58 @@ mod math;
 mod domain;
 mod engine;
 
-use db::Database;
-use error::Result;
+use api::state::AppState;
+use api::routes::create_router;
+use axum::http::Method;
+use tower::ServiceBuilder;
+use tower_http::{
+    cors::{Any, CorsLayer},
+    trace::TraceLayer,
+};
+use tracing_subscriber::{
+    layer::SubscriberExt,
+    util::SubscriberInitExt,
+};
 
 #[tokio::main]
-async fn main() -> Result<()> {
-    println!("FaraidhCalc API - Starting...");
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Initialize tracing
+    tracing_subscriber::registry()
+        .with(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "faraidh_api=debug,tower_http=debug,axum=debug".into()),
+        )
+        .with(tracing_subscriber::fmt::layer())
+        .init();
 
-    // Run faraidh engine demo
-    run_faraidh_demo();
+    tracing::info!("FaraidhCalc API - Starting...");
 
-    // Initialize database connection
-    let db = Database::from_env().await?;
+    // Initialize application state
+    let state = AppState::from_env().await?;
+    tracing::info!("Database connection established");
 
-    // Health check
-    db.health_check().await?;
-    println!("Database connection successful!");
+    // Build our application with routes
+    let app = create_router(state);
+
+    // Configure CORS
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods([Method::GET, Method::POST, Method::DELETE, Method::OPTIONS])
+        .allow_headers(Any);
+
+    // Apply middleware
+    let app = app.layer(
+        ServiceBuilder::new()
+            .layer(TraceLayer::new_for_http())
+            .layer(cors),
+    );
+
+    // Create TCP listener
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await?;
+    tracing::info!("Server listening on http://0.0.0.0:3000");
+
+    // Start server
+    axum::serve(listener, app).await?;
 
     Ok(())
-}
-
-/// Demo function to showcase the faraidh calculation engine
-fn run_faraidh_demo() {
-    use domain::{Estate, Heir, HeirSet, HeirType};
-    use engine::FaraidhEngine;
-
-    println!("\n=== Faraidh Engine Demo ===\n");
-
-    // Example 1: Wife + 2 Sons
-    println!("Example 1: Wife + 2 Sons");
-    println!("Estate: Rp 100.000.000");
-    let estate = Estate::new("100000000".to_string(), "0".to_string(), "0".to_string()).unwrap();
-    let mut heirs = HeirSet::new();
-    heirs.add_heir(Heir::new(HeirType::Wife, 1));
-    heirs.add_heir(Heir::new(HeirType::Son, 2));
-
-    match FaraidhEngine::calculate_inheritance(estate, heirs) {
-        Ok(result) => {
-            println!("Calculation successful:");
-            for heir_result in &result.heirs {
-                println!("  - {}: {} = {} ({})",
-                    heir_result.heir_type,
-                    heir_result.share.fraction.to_fraction_string(),
-                    heir_result.share.amount,
-                    heir_result.share.explanation
-                );
-            }
-            if result.has_aul {
-                println!("  Note: Aul (proportional reduction) was applied");
-            }
-        }
-        Err(e) => println!("Error: {}", e),
-    }
-
-    println!("\nExample 2: Husband + Father + Mother + 2 Daughters (Aul Scenario)");
-    println!("Estate: Rp 100.000.000");
-    let estate2 = Estate::new("100000000".to_string(), "0".to_string(), "0".to_string()).unwrap();
-    let mut heirs2 = HeirSet::new();
-    heirs2.add_heir(Heir::new(HeirType::Husband, 1));
-    heirs2.add_heir(Heir::new(HeirType::Father, 1));
-    heirs2.add_heir(Heir::new(HeirType::Mother, 1));
-    heirs2.add_heir(Heir::new(HeirType::Daughter, 2));
-
-    match FaraidhEngine::calculate_inheritance(estate2, heirs2) {
-        Ok(result) => {
-            println!("Calculation successful:");
-            for heir_result in &result.heirs {
-                println!("  - {}: {} = {} ({})",
-                    heir_result.heir_type,
-                    heir_result.share.fraction.to_fraction_string(),
-                    heir_result.share.amount,
-                    heir_result.share.explanation
-                );
-            }
-            if result.has_aul {
-                println!("  Note: Aul (proportional reduction) was applied");
-            }
-            for warning in &result.warnings {
-                println!("  Warning: {}", warning);
-            }
-        }
-        Err(e) => println!("Error: {}", e),
-    }
-
-    println!("\n=== End Demo ===\n");
 }

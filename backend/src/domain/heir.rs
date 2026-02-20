@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fmt;
+use std::str::FromStr;
 
 /// Category of heir in Islamic inheritance law
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -127,6 +128,33 @@ impl HeirType {
 impl fmt::Display for HeirType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.display_name())
+    }
+}
+
+impl FromStr for HeirType {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "husband" | "suami" => Ok(HeirType::Husband),
+            "wife" | "istri" => Ok(HeirType::Wife),
+            "father" | "ayah" => Ok(HeirType::Father),
+            "mother" | "ibu" => Ok(HeirType::Mother),
+            "paternal_grandfather" | "paternalgrandfather" | "kakek" => Ok(HeirType::PaternalGrandfather),
+            "paternal_grandmother" | "paternalgrandmother" => Ok(HeirType::PaternalGrandmother),
+            "maternal_grandmother" | "maternalgrandmother" => Ok(HeirType::MaternalGrandmother),
+            "son" | "anak_laki" | "anak laki" => Ok(HeirType::Son),
+            "daughter" | "anak_perempuan" | "anak perempuan" => Ok(HeirType::Daughter),
+            "grandson" | "cucu_laki" | "cucu laki" => Ok(HeirType::Grandson),
+            "granddaughter" | "cucu_perempuan" | "cucu perempuan" => Ok(HeirType::Granddaughter),
+            "full_brother" | "fullbrother" | "saudara_laki_seayahibu" => Ok(HeirType::FullBrother),
+            "full_sister" | "fullsister" | "saudara_perempuan_seayahibu" => Ok(HeirType::FullSister),
+            "paternal_half_brother" | "paternalhalfbrother" | "saudara_laki_seayah" => Ok(HeirType::PaternalHalfBrother),
+            "paternal_half_sister" | "paternalhalfsister" | "saudara_perempuan_seayah" => Ok(HeirType::PaternalHalfSister),
+            "maternal_brother" | "maternalbrother" | "saudara_laki_seibu" => Ok(HeirType::MaternalBrother),
+            "maternal_sister" | "maternalsister" | "saudara_perempuan_seibu" => Ok(HeirType::MaternalSister),
+            _ => Err(format!("Unknown heir type: {}", s)),
+        }
     }
 }
 

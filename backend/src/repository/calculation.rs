@@ -123,4 +123,14 @@ impl CalculationRepository {
 
         Ok(calculations)
     }
+
+    /// Get total count of calculations
+    pub async fn count(&self) -> Result<u32> {
+        let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM calculations")
+            .fetch_one(&self.pool)
+            .await
+            .map_err(FaraidhError::DatabaseConnection)?;
+
+        Ok(count.0 as u32)
+    }
 }

@@ -26,6 +26,8 @@ pub struct Share {
     pub fraction: Fraction,
     /// Decimal approximation for display
     pub decimal: String,
+    /// Percentage for display (e.g., "12.50%")
+    pub percentage: String,
     /// Actual monetary amount
     pub amount: String,
     /// Type of share
@@ -45,11 +47,13 @@ impl Share {
         explanation: &str,
     ) -> Self {
         let decimal = fraction.to_decimal_string(6);
+        let percentage = Self::calculate_percentage(&fraction);
         let amount = Self::calculate_amount(&fraction, net_estate);
 
         Self {
             fraction,
             decimal,
+            percentage,
             amount,
             share_type,
             verse_reference: None,
@@ -60,11 +64,13 @@ impl Share {
     /// Create a fixed share with verse reference
     pub fn fixed_share(fraction: Fraction, net_estate: i64, explanation: &str, verse: &str) -> Self {
         let decimal = fraction.to_decimal_string(6);
+        let percentage = Self::calculate_percentage(&fraction);
         let amount = Self::calculate_amount(&fraction, net_estate);
 
         Self {
             fraction,
             decimal,
+            percentage,
             amount,
             share_type: ShareType::Fixed,
             verse_reference: Some(verse.to_string()),
@@ -92,6 +98,12 @@ impl Share {
         format!("{:.0}", decimal)
     }
 
+    /// Calculate percentage from fraction
+    fn calculate_percentage(fraction: &Fraction) -> String {
+        let decimal = fraction.to_f64();
+        format!("{:.2}%", decimal * 100.0)
+    }
+
     /// Apply aul (proportional reduction) to this share
     pub fn apply_aul(&mut self, total_shares: &Fraction) {
         // New share = (original_share / total_shares) * 1
@@ -103,6 +115,7 @@ impl Share {
             self.explanation
         );
         self.decimal = self.fraction.to_decimal_string(6);
+        self.percentage = Self::calculate_percentage(&self.fraction);
     }
 }
 

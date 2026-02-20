@@ -13,8 +13,37 @@ impl HeirRepository {
         Self { pool }
     }
 
-    /// Create a new heir
-    pub async fn create(&self, calculation_id: Uuid, heir_type: HeirType, count: i32, is_alive: bool) -> Result<Heir> {
+    /// Create a new heir from model
+    pub async fn create(&self, heir: Heir) -> Result<Heir> {
+        let id = heir.id;
+
+        sqlx::query(
+            r#"
+            INSERT INTO heirs (id, calculation_id, heir_type, count, is_alive, metadata)
+            VALUES (?, ?, ?, ?, ?, ?)
+            "#
+        )
+        .bind(id)
+        .bind(&heir.calculation_id)
+        .bind(&heir.heir_type)
+        .bind(heir.count)
+        .bind(heir.is_alive)
+        .bind(&heir.metadata)
+        .execute(&self.pool)
+        .await
+        .map_err(FaraidhError::DatabaseConnection)?;
+
+        Ok(heir)
+    }
+
+    /// Create a new heir with individual parameters
+    pub async fn create_with_params(
+        &self,
+        calculation_id: Uuid,
+        heir_type: HeirType,
+        count: i32,
+        is_alive: bool,
+    ) -> Result<Heir> {
         let id = Uuid::new_v4();
 
         let heir = sqlx::query_as::<_, Heir>(
@@ -60,6 +89,11 @@ impl HeirRepository {
         .map_err(FaraidhError::DatabaseConnection)?;
 
         Ok(heirs)
+    }
+
+    /// Get all heirs for a calculation (alias for API)
+    pub async fn find_by_calculation_id(&self, calculation_id: Uuid) -> Result<Vec<Heir>> {
+        self.find_by_calculation(calculation_id).await
     }
 
     /// Get heirs by type for a calculation
