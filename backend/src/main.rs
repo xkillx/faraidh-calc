@@ -53,9 +53,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .layer(cors),
     );
 
+    // Get port from environment or use default
+    let port = std::env::var("PORT")
+        .unwrap_or_else(|_| "8080".to_string())
+        .parse::<u16>()
+        .unwrap_or(8080);
+
     // Create TCP listener
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await?;
-    tracing::info!("Server listening on http://0.0.0.0:3000");
+    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{}", port)).await?;
+    tracing::info!("Server listening on http://0.0.0.0:{}", port);
 
     // Start server
     axum::serve(listener, app).await?;

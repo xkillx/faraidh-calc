@@ -37,3 +37,17 @@ logs/
 # Build artifacts
 build/
 dist/
+
+# Backups
+backups/
+*.backup
+
+# SSL Certificates
+infra/nginx/ssl/*.pem
+infra/certbot/
+*.key
+*.crt
+*.pem
+
+# OS
+Thumbs.db

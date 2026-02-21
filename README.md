@@ -80,6 +80,84 @@ docker compose up -d mysql
 
 MIT License
 
+## Deployment
+
+### Quick Start (Production)
+
+```bash
+# 1. Configure environment
+cp .env.example .env
+nano .env  # Update with your values
+
+# 2. Setup SSL (optional - for production)
+./scripts/setup-ssl.sh faraidhcalc.com admin@faraidhcalc.com
+
+# 3. Deploy
+./scripts/deploy.sh
+
+# 4. Check health
+./scripts/health-check.sh
+```
+
+### Deployment Scripts
+
+| Script | Purpose |
+|--------|---------|
+| `./scripts/deploy.sh` | Deploy to production |
+| `./scripts/health-check.sh` | Check service health |
+| `./scripts/backup.sh` | Create backups |
+| `./scripts/rollback.sh` | Rollback to previous version |
+| `./scripts/setup-ssl.sh` | Setup SSL certificates |
+
+For detailed deployment instructions, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Docker Services
+
+```bash
+# Start all services
+docker-compose -f docker-compose.prod.yml up -d
+
+# View logs
+docker-compose -f docker-compose.prod.yml logs -f
+
+# Stop services
+docker-compose -f docker-compose.prod.yml down
+```
+
+## Development
+
+### Running Tests
+
+```bash
+# Frontend tests
+cd frontend
+npm test
+
+# Backend tests
+cd backend
+cargo test
+```
+
+### Code Quality
+
+```bash
+# Frontend linting
+cd frontend
+npm run lint
+
+# Backend clippy
+cd backend
+cargo clippy
+```
+
 ## Contributing
 
 This project follows the 7-day implementation plan. See `docs/plan.md` for details.
+
+## Documentation
+
+- [PRD](docs/prd.md) - Product Requirements Document
+- [Tech Stack](docs/stack.md) - Technology stack details
+- [Design Guidelines](docs/design.md) - UI/UX design system
+- [Day Plans](docs/) - Implementation plans for each day
+- [Deployment Guide](docs/DEPLOYMENT.md) - Production deployment guide

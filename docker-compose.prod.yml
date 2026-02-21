@@ -1,0 +1,157 @@
+version: '3.8'
+
+services:
+  # ========================================
+  # NGINX Reverse Proxy
+  # ========================================
+  nginx:
+    image: nginx:alpine
+    container_name: faraidh-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./infra/nginx/ssl:/etc/nginx/ssl:ro
+      - nginx_logs:/var/log/nginx
+      - frontend_static:/usr/share/nginx/html:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    networks:
+      - faraidh-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  # ========================================
+  # Rust Backend API
+  # ========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: faraidh-backend:latest
+    container_name: faraidh-backend
+    environment:
+      # Application
+      - APP_ENV=${APP_ENV:-production}
+      - APP_DEBUG=${APP_DEBUG:-false}
+      - RUST_LOG=${RUST_LOG:-info}
+      - PORT=${BACKEND_PORT:-8080}
+
+      # Database
+      - DATABASE_URL=mysql://${DB_USER:-faraidh_user}:${DB_PASSWORD:-faraidh_pass}@mysql:3306/${DB_NAME:-faraidh}
+
+      # CORS
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-https://faraidhcalc.com,https://www.faraidhcalc.com}
+    expose:
+      - "8080"
+    volumes:
+      - backend_logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - faraidh-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  # ========================================
+  # Angular Frontend
+  # ========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NG_APP_API_URL=${API_URL:-https://faraidhcalc.com/api}
+    image: faraidh-frontend:latest
+    container_name: faraidh-frontend
+    volumes:
+      - frontend_static:/usr/share/nginx/html:ro
+    networks:
+      - faraidh-network
+    restart: always
+
+  # ========================================
+  # MySQL Database
+  # ========================================
+  mysql:
+    image: mysql:8.0
+    container_name: faraidh-mysql
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${DB_NAME:-faraidh}
+      - MYSQL_USER=${DB_USER:-faraidh_user}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./infra/migrations:/docker-entrypoint-initdb.d:ro
+      - ./infra/mysql/my.cnf:/etc/mysql/conf.d/custom.cnf:ro
+      - mysql_logs:/var/log/mysql
+    networks:
+      - faraidh-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USER:-faraidh_user}", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+# ========================================
+# Networks
+# ========================================
+networks:
+  faraidh-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# ========================================
+# Volumes
+# ========================================
+volumes:
+  mysql_data:
+    driver: local
+  mysql_logs:
+    driver: local
+  backend_logs:
+    driver: local
+  nginx_logs:
+    driver: local
+  frontend_static:
+    driver: local
