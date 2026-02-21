@@ -1,13 +1,16 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
-import { FaraidhApiService, CalculationRequest, CalculationResponse, HeirInput } from '../../../core';
+import { FaraidhApiService, CalculatorStateService, ToastNotificationService } from '../../../core';
 import { CardComponent, ButtonComponent, LoadingComponent, AlertComponent } from '../../../shared/components';
 import { EstateFormComponent, EstateData } from '../estate-form';
 import { HeirSelectorComponent } from '../heir-selector';
 import { ResultTableComponent } from '../result-table';
 import { ExplanationPanelComponent } from '../explanation-panel';
+
+type UiHeirInput = { type: string; count: number };
 
 @Component({
   selector: 'app-calculator-page',
@@ -52,7 +55,7 @@ import { ExplanationPanelComponent } from '../explanation-panel';
               variant="primary"
               (click)="calculate()"
               [disabled]="!canCalculate()"
-              [loading]="isCalculating"
+              [loading]="isLoading()"
               class="flex-1"
             >
               Calculate
@@ -65,32 +68,35 @@ import { ExplanationPanelComponent } from '../explanation-panel';
 
         <!-- Right Column: Results -->
         <div class="col-span-12 lg:col-span-8 space-y-6">
-          @if (isLoading) {
+          @if (isLoading()) {
             <app-card>
               <app-loading message="Calculating inheritance distribution..." />
             </app-card>
           }
 
-          @if (error()) {
-            <app-alert type="error" [message]="error()!" [dismissible]="true" (close)="clearError()" />
+          @if (hasError()) {
+            <app-alert type="error" [message]="errorMessage()" [dismissible]="true" (close)="clearError()" />
           }
 
           @if (showResult()) {
             <app-card>
               <app-result-table
-                [distributions]="calculationResult()!.distributions"
-                [totalEstate]="calculationResult()!.estate_amount"
-                [netEstate]="calculationResult()!.net_estate"
-                [debt]="calculationResult()!.debt"
-                [will]="calculationResult()!.will_amount"
+                [distributions]="currentCalculation()!.heirs"
+                [gross]="currentCalculation()!.estate.gross"
+                [net]="currentCalculation()!.estate.net"
+                [debt]="currentCalculation()!.estate.debt"
+                [will]="currentCalculation()!.estate.will"
                 (print)="onPrint()"
-                (export)="onExport()"
+                (exportJson)="onExport('json')"
+                (exportCsv)="onExport('csv')"
               />
             </app-card>
 
             <app-card>
               <app-explanation-panel
-                [distributions]="calculationResult()!.distributions"
+                [distributions]="currentCalculation()!.heirs"
+                [warnings]="currentCalculation()!.warnings"
+                [hasAul]="currentCalculation()!.has_aul"
               />
             </app-card>
           }
@@ -100,7 +106,9 @@ import { ExplanationPanelComponent } from '../explanation-panel';
   `,
 })
 export class CalculatorPageComponent {
-  private apiService = inject(FaraidhApiService);
+  private readonly stateService = inject(CalculatorStateService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly router = inject(Router);
 
   estateData: EstateData = {
     estate_amount: 0,
@@ -108,22 +116,35 @@ export class CalculatorPageComponent {
     will_amount: 0,
   };
 
-  selectedHeirs: HeirInput[] = [];
+  selectedHeirs: UiHeirInput[] = [];
   isEstateFormValid = false;
-  isCalculating = false;
-  isLoading = false;
-  error = signal<string | null>(null);
-  calculationResult = signal<CalculationResponse | null>(null);
+
+  // Getter methods for template (sync access to state)
+  currentCalculation() {
+    return this.stateService.getCurrentCalculation();
+  }
+
+  isLoading(): boolean {
+    return this.stateService.isLoading().calculating;
+  }
+
+  hasError(): boolean {
+    return this.stateService.getError() !== null;
+  }
+
+  errorMessage(): string {
+    return this.stateService.getError()?.message || '';
+  }
 
   showResult(): boolean {
-    return this.calculationResult() !== null && !this.isLoading;
+    return this.stateService.getCurrentCalculation() !== null;
   }
 
   onEstateChange(data: EstateData): void {
     this.estateData = data;
   }
 
-  onHeirsChange(heirs: HeirInput[]): void {
+  onHeirsChange(heirs: UiHeirInput[]): void {
     this.selectedHeirs = heirs;
   }
 
@@ -135,7 +156,7 @@ export class CalculatorPageComponent {
     return (
       this.isEstateFormValid &&
       this.selectedHeirs.length > 0 &&
-      !this.isCalculating
+      !this.isLoading()
     );
   }
 
@@ -144,67 +165,81 @@ export class CalculatorPageComponent {
       return;
     }
 
-    this.isCalculating = true;
-    this.isLoading = true;
-    this.error.set(null);
-
-    const request: CalculationRequest = {
-      estate_amount: this.estateData.estate_amount,
-      debt: this.estateData.debt || undefined,
-      will_amount: this.estateData.will_amount || undefined,
-      heirs: this.selectedHeirs,
-    };
-
-    this.apiService.calculate(request).subscribe({
-      next: (response: CalculationResponse) => {
-        this.calculationResult.set(response);
-        this.isCalculating = false;
-        this.isLoading = false;
+    this.stateService.calculate(
+      {
+        estate_amount: this.estateData.estate_amount,
+        debt: this.estateData.debt || 0,
+        will_amount: this.estateData.will_amount || 0,
+      },
+      this.selectedHeirs as any
+    ).subscribe({
+      next: () => {
+        this.toastService.success('Calculation completed successfully!');
       },
       error: (err: any) => {
-        this.error.set(err.message || 'Failed to calculate inheritance. Please try again.');
-        this.isCalculating = false;
-        this.isLoading = false;
+        this.toastService.error(err.message || 'Failed to calculate inheritance. Please try again.');
       },
     });
   }
 
   reset(): void {
+    this.stateService.resetCalculation();
     this.estateData = {
       estate_amount: 0,
       debt: 0,
       will_amount: 0,
     };
     this.selectedHeirs = [];
-    this.error.set(null);
-    this.calculationResult.set(null);
   }
 
   clearError(): void {
-    this.error.set(null);
+    this.stateService.clearError();
   }
 
   onPrint(): void {
     window.print();
   }
 
-  onExport(): void {
-    if (!this.calculationResult()) {
+  onExport(format: 'json' | 'csv'): void {
+    const calculation = this.stateService.getCurrentCalculation();
+    if (!calculation) {
       return;
     }
 
-    this.apiService.exportCalculation(this.calculationResult()!.id, 'pdf').subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `faraidh-calculation-${this.calculationResult()!.id}.pdf`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-      },
-      error: (err: any) => {
-        this.error.set(err.message || 'Failed to export calculation.');
-      },
-    });
+    if (format === 'json') {
+      this.stateService.exportCalculationAsJson(calculation.id).subscribe({
+        next: (blob: Blob) => {
+          this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.json`, 'application/json');
+        },
+        error: (err: any) => {
+          this.toastService.error(err.message || 'Failed to export calculation.');
+        },
+      });
+    } else if (format === 'csv') {
+      this.stateService.exportCalculationAsCsv(calculation.id).subscribe({
+        next: (blob: Blob) => {
+          this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.csv`, 'text/csv');
+        },
+        error: (err: any) => {
+          this.toastService.error(err.message || 'Failed to export calculation.');
+        },
+      });
+    }
+  }
+
+  private downloadBlob(blob: Blob, filename: string, mimeType: string): void {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.type = mimeType;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  }
+
+  parseAmount(amount: string): number {
+    return parseFloat(amount) || 0;
   }
 }

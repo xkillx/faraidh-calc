@@ -1,9 +1,9 @@
 import { Component, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { HeirType } from '../../../core/models';
+import type { UiHeirType } from '../../../core/models';
 
 interface HeirOption {
-  type: HeirType;
+  type: UiHeirType;
   label: string;
   description: string;
 }
@@ -74,7 +74,7 @@ interface HeirOption {
   `,
 })
 export class HeirSelectorComponent {
-  readonly heirsChange = output<Array<{ type: HeirType; count: number }>>();
+  readonly heirsChange = output<Array<{ type: UiHeirType; count: number }>>();
 
   heirOptions: HeirOption[] = [
     { type: 'husband', label: 'Husband', description: 'Spouse - male' },
@@ -89,7 +89,7 @@ export class HeirSelectorComponent {
     { type: 'maternal_half_sibling', label: 'Maternal Half-Sibling', description: 'Same mother' },
   ];
 
-  heirs: Record<HeirType, { enabled: boolean; count: number }> = {
+  heirs: Record<UiHeirType, { enabled: boolean; count: number }> = {
     husband: { enabled: false, count: 1 },
     wife: { enabled: false, count: 1 },
     son: { enabled: false, count: 1 },
@@ -118,14 +118,14 @@ export class HeirSelectorComponent {
     return '';
   }
 
-  onHeirToggle(type: HeirType, enabled: boolean): void {
+  onHeirToggle(type: UiHeirType, enabled: boolean): void {
     if (enabled && this.heirs[type].count < 1) {
       this.heirs[type].count = 1;
     }
     this.emitHeirs();
   }
 
-  onCountChange(type: HeirType, count: number): void {
+  onCountChange(type: UiHeirType, count: number): void {
     if (count < 1) {
       this.heirs[type].count = 1;
     }
@@ -135,22 +135,22 @@ export class HeirSelectorComponent {
   emitHeirs(): void {
     const selectedHeirs = Object.entries(this.heirs)
       .filter(([_, h]) => h.enabled)
-      .map(([type, h]) => ({ type: type as HeirType, count: h.count }));
+      .map(([type, h]) => ({ type: type as UiHeirType, count: h.count }));
 
     this.heirsChange.emit(selectedHeirs);
   }
 
   clearAll(): void {
     for (const key of Object.keys(this.heirs)) {
-      this.heirs[key as HeirType] = { enabled: false, count: 1 };
+      this.heirs[key as UiHeirType] = { enabled: false, count: 1 };
     }
     this.emitHeirs();
   }
 
-  getSelectedHeirs(): Array<{ type: HeirType; count: number }> {
+  getSelectedHeirs(): Array<{ type: UiHeirType; count: number }> {
     return Object.entries(this.heirs)
       .filter(([_, h]) => h.enabled)
-      .map(([type, h]) => ({ type: type as HeirType, count: h.count }));
+      .map(([type, h]) => ({ type: type as UiHeirType, count: h.count }));
   }
 
   isValid(): boolean {

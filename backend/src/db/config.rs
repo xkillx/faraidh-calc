@@ -13,7 +13,7 @@ impl Default for DatabaseConfig {
     fn default() -> Self {
         Self {
             url: env::var("DATABASE_URL")
-                .unwrap_or_else(|_| "mysql://faraidh_user:faraidh_pass@localhost:3306/faraidh".to_string()),
+                .unwrap_or_else(|_| "mysql://faraidh_user:Faraidh@2024!@localhost:3306/faraidh".to_string()),
             max_connections: 10,
             min_connections: 1,
             connection_timeout_seconds: 30,
@@ -25,7 +25,7 @@ impl DatabaseConfig {
     pub fn from_env() -> Result<Self, env::VarError> {
         Ok(Self {
             url: env::var("DATABASE_URL")
-                .unwrap_or_else(|_| "mysql://faraidh_user:faraidh_pass@localhost:3306/faraidh".to_string()),
+                .unwrap_or_else(|_| "mysql://faraidh_user:Faraidh@2024!@localhost:3306/faraidh".to_string()),
             max_connections: env::var("DB_MAX_CONNECTIONS")
                 .ok()
                 .and_then(|s| s.parse().ok())
