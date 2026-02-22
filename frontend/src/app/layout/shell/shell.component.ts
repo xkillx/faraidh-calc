@@ -8,11 +8,13 @@ import { ToastContainerComponent } from '../../shared/components';
   standalone: true,
   imports: [RouterOutlet, SidebarComponent, ToastContainerComponent],
   template: `
-    <div class="flex min-h-screen bg-gray-50">
-      <app-sidebar />
-      <main class="flex-1 ml-72 p-6">
-        <router-outlet />
-      </main>
+    <div class="min-h-screen bg-slate-100/80">
+      <div class="mx-auto flex max-w-[1440px] gap-6 px-5 py-8 lg:px-8">
+        <app-sidebar />
+        <main class="min-w-0 flex-1">
+          <router-outlet />
+        </main>
+      </div>
     </div>
     <app-toast-container />
   `,

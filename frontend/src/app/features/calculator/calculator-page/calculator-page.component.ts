@@ -1,9 +1,9 @@
-import { Component, inject, effect } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Observable, combineLatest, map, Subscription, take } from 'rxjs';
 
-import { FaraidhApiService, CalculatorStateService, ToastNotificationService } from '../../../core';
+import { CalculatorStateService, ToastNotificationService } from '../../../core';
 import { CardComponent, ButtonComponent, LoadingComponent, AlertComponent } from '../../../shared/components';
 import { EstateFormComponent, EstateData } from '../estate-form';
 import { HeirSelectorComponent } from '../heir-selector';
@@ -28,87 +28,121 @@ type UiHeirInput = { type: string; count: number };
     ExplanationPanelComponent,
   ],
   template: `
-    <div class="max-w-7xl mx-auto">
-      <div class="mb-6">
-        <h1 class="text-2xl font-semibold text-gray-900">Faraidh Calculator</h1>
-        <p class="text-sm text-gray-500 mt-1">
-          Calculate Islamic inheritance distribution according to Sharia law
-        </p>
+    <div class="space-y-6">
+      <div>
+        <h1 class="text-3xl font-semibold text-slate-800">Dashboard</h1>
+        <p class="mt-1 text-sm text-slate-500">Perhitungan warisan Islam berbasis kaidah faraidh.</p>
       </div>
 
-      <div class="grid grid-cols-12 gap-6">
-        <!-- Left Column: Input Forms -->
-        <div class="col-span-12 lg:col-span-4 space-y-6">
-          <app-card title="Estate Information">
+      <div class="grid gap-6 xl:grid-cols-12">
+        <div class="xl:col-span-6">
+          <app-card title="Masukkan Data" subtitle="Input harta, hutang, wasiat, dan komposisi ahli waris" customClass="p-5">
             <app-estate-form
               (valueChanges)="onEstateChange($event)"
               (formValid)="onFormValidityChange($event)"
             />
-          </app-card>
 
-          <app-card title="Heirs">
-            <app-heir-selector (heirsChange)="onHeirsChange($event)" />
-          </app-card>
+            <div class="mt-4 border-t border-slate-200 pt-4">
+              <h3 class="mb-3 text-sm font-semibold text-slate-700">Ahli Waris</h3>
+              <app-heir-selector (heirsChange)="onHeirsChange($event)" />
+            </div>
 
-          <div class="flex gap-3">
-            <app-button
-              variant="primary"
-              (click)="calculate()"
-              [disabled]="!canCalculate()"
-              [loading]="isLoading()"
-              class="flex-1"
-            >
-              Calculate
-            </app-button>
-            <app-button variant="secondary" (click)="reset()" class="flex-1">
-              Reset
-            </app-button>
-          </div>
+            <div class="mt-5 flex gap-3">
+              <app-button
+                variant="primary"
+                (click)="calculate()"
+                [disabled]="!canCalculate()"
+                [loading]="isCalculating"
+                class="flex-1"
+              >
+                Hitung Pembagian
+              </app-button>
+              <app-button variant="secondary" (click)="reset()" class="flex-1">
+                Reset
+              </app-button>
+            </div>
+          </app-card>
         </div>
 
-        <!-- Right Column: Results -->
-        <div class="col-span-12 lg:col-span-8 space-y-6">
-          @if (isLoading()) {
-            <app-card>
-              <app-loading message="Calculating inheritance distribution..." />
-            </app-card>
-          }
+        <div class="xl:col-span-6">
+          <app-card title="Aturan Faraidh" subtitle="Modul hukum yang dipakai dalam mesin perhitungan" customClass="p-5">
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p class="font-semibold text-slate-800">Ashabul Furudh</p>
+                <p class="text-slate-500">Pemilik bagian tetap</p>
+              </div>
+              <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p class="font-semibold text-slate-800">Asabah</p>
+                <p class="text-slate-500">Penerima sisa harta</p>
+              </div>
+              <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p class="font-semibold text-slate-800">Hijab</p>
+                <p class="text-slate-500">Penghalang waris</p>
+              </div>
+              <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p class="font-semibold text-slate-800">Aul</p>
+                <p class="text-slate-500">Penyesuaian jika total > 1</p>
+              </div>
+            </div>
 
-          @if (hasError()) {
-            <app-alert type="error" [message]="errorMessage()" [dismissible]="true" (close)="clearError()" />
-          }
+            <div class="mt-4 rounded-lg border border-primary-100 bg-primary-50 p-3 text-sm text-primary-700">
+              Penjelasan ayat dan kaidah fiqih ditampilkan pada hasil untuk menjaga transparansi hukum.
+            </div>
+          </app-card>
+        </div>
+      </div>
 
-          @if (showResult()) {
-            <app-card>
+      <div id="calculation-results" class="space-y-6">
+        @if (error$ | async; as error) {
+          <app-alert type="error" [message]="error.message" [dismissible]="true" (close)="clearError()" />
+        }
+
+        @if (isLoading$ | async) {
+          <app-card customClass="p-6">
+            <app-loading message="Menghitung pembagian warisan..." />
+          </app-card>
+        }
+
+        @if (calculationWithLoading$ | async; as data) {
+          @if (data.calculation) {
+            <app-card customClass="p-5">
               <app-result-table
-                [distributions]="currentCalculation()!.heirs"
-                [gross]="currentCalculation()!.estate.gross"
-                [net]="currentCalculation()!.estate.net"
-                [debt]="currentCalculation()!.estate.debt"
-                [will]="currentCalculation()!.estate.will"
+                [distributions]="data.calculation.heirs"
+                [gross]="data.calculation.estate.gross"
+                [net]="data.calculation.estate.net"
+                [debt]="data.calculation.estate.debt"
+                [will]="data.calculation.estate.will"
                 (print)="onPrint()"
                 (exportJson)="onExport('json')"
                 (exportCsv)="onExport('csv')"
               />
             </app-card>
 
-            <app-card>
+            <app-card customClass="p-5">
               <app-explanation-panel
-                [distributions]="currentCalculation()!.heirs"
-                [warnings]="currentCalculation()!.warnings"
-                [hasAul]="currentCalculation()!.has_aul"
+                [distributions]="data.calculation.heirs"
+                [warnings]="data.calculation.warnings"
+                [hasAul]="data.calculation.has_aul"
               />
             </app-card>
+          } @else {
+            <app-card customClass="p-6">
+              <p class="text-sm text-slate-500">Belum ada hasil pembagian. Silakan isi data lalu jalankan kalkulasi.</p>
+            </app-card>
           }
+        }
+
+        <div class="flex items-center justify-end gap-2">
+          <app-button variant="secondary" (click)="onExport('json')" [disabled]="!(currentCalculation$ | async)">Bagikan JSON</app-button>
+          <app-button variant="primary" (click)="onPrint()" [disabled]="!(currentCalculation$ | async)">Bagikan Hasil</app-button>
         </div>
       </div>
     </div>
   `,
 })
-export class CalculatorPageComponent {
+export class CalculatorPageComponent implements OnInit, OnDestroy {
   private readonly stateService = inject(CalculatorStateService);
   private readonly toastService = inject(ToastNotificationService);
-  private readonly router = inject(Router);
 
   estateData: EstateData = {
     estate_amount: 0,
@@ -118,26 +152,43 @@ export class CalculatorPageComponent {
 
   selectedHeirs: UiHeirInput[] = [];
   isEstateFormValid = false;
+  isCalculating = false;
 
-  // Getter methods for template (sync access to state)
-  currentCalculation() {
-    return this.stateService.getCurrentCalculation();
+  private subscriptions: Subscription[] = [];
+
+  // Observable streams for reactive template
+  readonly currentCalculation$ = this.stateService.currentCalculation$;
+  readonly isLoading$ = this.stateService.isCalculating$;
+  readonly error$ = this.stateService.error$;
+
+  // Combined observable for calculation with loading state
+  readonly calculationWithLoading$ = combineLatest([
+    this.currentCalculation$,
+    this.isLoading$
+  ]).pipe(
+    map(([calculation, isLoading]) => ({ calculation, isLoading }))
+  );
+
+  ngOnInit(): void {
+    // Watch for calculation changes to scroll to results
+    const scrollSub = this.currentCalculation$.subscribe(calculation => {
+      if (calculation) {
+        // Scroll to results after a short delay to ensure DOM is updated
+        setTimeout(() => this.scrollToResults(), 100);
+      }
+    });
+    this.subscriptions.push(scrollSub);
   }
 
-  isLoading(): boolean {
-    return this.stateService.isLoading().calculating;
+  ngOnDestroy(): void {
+    this.subscriptions.forEach(sub => sub.unsubscribe());
   }
 
-  hasError(): boolean {
-    return this.stateService.getError() !== null;
-  }
-
-  errorMessage(): string {
-    return this.stateService.getError()?.message || '';
-  }
-
-  showResult(): boolean {
-    return this.stateService.getCurrentCalculation() !== null;
+  private scrollToResults(): void {
+    const resultsElement = document.getElementById('calculation-results');
+    if (resultsElement) {
+      resultsElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   onEstateChange(data: EstateData): void {
@@ -156,7 +207,7 @@ export class CalculatorPageComponent {
     return (
       this.isEstateFormValid &&
       this.selectedHeirs.length > 0 &&
-      !this.isLoading()
+      !this.isCalculating
     );
   }
 
@@ -164,6 +215,8 @@ export class CalculatorPageComponent {
     if (!this.canCalculate()) {
       return;
     }
+
+    this.isCalculating = true;
 
     this.stateService.calculate(
       {
@@ -174,10 +227,12 @@ export class CalculatorPageComponent {
       this.selectedHeirs as any
     ).subscribe({
       next: () => {
-        this.toastService.success('Calculation completed successfully!');
+        this.isCalculating = false;
+        this.toastService.success('Perhitungan berhasil dilakukan!');
       },
       error: (err: any) => {
-        this.toastService.error(err.message || 'Failed to calculate inheritance. Please try again.');
+        this.isCalculating = false;
+        this.toastService.error(err.message || 'Perhitungan gagal. Silakan coba lagi.');
       },
     });
   }
@@ -201,30 +256,31 @@ export class CalculatorPageComponent {
   }
 
   onExport(format: 'json' | 'csv'): void {
-    const calculation = this.stateService.getCurrentCalculation();
-    if (!calculation) {
-      return;
-    }
+    this.currentCalculation$.subscribe(calculation => {
+      if (!calculation) {
+        return;
+      }
 
-    if (format === 'json') {
-      this.stateService.exportCalculationAsJson(calculation.id).subscribe({
-        next: (blob: Blob) => {
-          this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.json`, 'application/json');
-        },
-        error: (err: any) => {
-          this.toastService.error(err.message || 'Failed to export calculation.');
-        },
-      });
-    } else if (format === 'csv') {
-      this.stateService.exportCalculationAsCsv(calculation.id).subscribe({
-        next: (blob: Blob) => {
-          this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.csv`, 'text/csv');
-        },
-        error: (err: any) => {
-          this.toastService.error(err.message || 'Failed to export calculation.');
-        },
-      });
-    }
+      if (format === 'json') {
+        this.stateService.exportCalculationAsJson(calculation.id).subscribe({
+          next: (blob: Blob) => {
+            this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.json`, 'application/json');
+          },
+          error: (err: any) => {
+            this.toastService.error(err.message || 'Gagal export kalkulasi.');
+          },
+        });
+      } else if (format === 'csv') {
+        this.stateService.exportCalculationAsCsv(calculation.id).subscribe({
+          next: (blob: Blob) => {
+            this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.csv`, 'text/csv');
+          },
+          error: (err: any) => {
+            this.toastService.error(err.message || 'Gagal export kalkulasi.');
+          },
+        });
+      }
+    });
   }
 
   private downloadBlob(blob: Blob, filename: string, mimeType: string): void {

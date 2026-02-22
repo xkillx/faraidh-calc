@@ -14,12 +14,12 @@ interface ExplanationBlock {
   imports: [CommonModule],
   template: `
     <div class="space-y-4">
-      <h3 class="text-base font-semibold text-gray-900 mb-4">Fiqh Explanation</h3>
+      <h3 class="text-xl font-semibold text-slate-800">Ayat & Kaidah Faraidh</h3>
 
       @if (warnings() && warnings().length > 0) {
-        <div class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-          <p class="text-sm font-medium text-amber-800 mb-2">⚠️ Special Cases:</p>
-          <ul class="text-sm text-amber-700 space-y-1">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <p class="mb-2 text-sm font-medium text-amber-800">Kondisi Khusus:</p>
+          <ul class="space-y-1 text-sm text-amber-700">
             @for (warning of warnings(); track $index) {
               <li>• {{ warning }}</li>
             }
@@ -28,31 +28,30 @@ interface ExplanationBlock {
       }
 
       @if (hasAul()) {
-        <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+        <div class="rounded-xl border border-blue-200 bg-blue-50 p-3">
           <p class="text-sm text-blue-800">
-            <strong>Aul (Proportional Reduction)</strong> was applied because the total fixed shares exceeded the available estate.
-            All shares were reduced proportionally.
+            <strong>Aul</strong> diterapkan karena total bagian melebihi harta dibagikan. Bagian seluruh ahli waris disesuaikan secara proporsional.
           </p>
         </div>
       }
 
       @if (explanations().length === 0) {
-        <div class="text-center py-8 text-gray-500">
-          Calculate inheritance to see fiqh explanations.
+        <div class="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">
+          Jalankan perhitungan untuk melihat dasar ayat dan kaidah.
         </div>
       } @else {
-        <div class="space-y-4">
+        <div class="space-y-3">
           @for (item of explanations(); track item.heir) {
-            <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-              <div class="flex items-start justify-between mb-2">
-                <h4 class="font-semibold text-gray-900">{{ item.heir }}</h4>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div class="mb-2 flex items-start justify-between gap-3">
+                <h4 class="font-semibold text-slate-900">{{ item.heir }}</h4>
                 @if (item.verse) {
-                  <span class="text-xs text-primary-600 bg-primary-50 px-2 py-1 rounded">
+                  <span class="rounded bg-primary-50 px-2 py-1 text-xs text-primary-700">
                     {{ item.verse }}
                   </span>
                 }
               </div>
-              <p class="text-sm text-gray-700">{{ item.explanation }}</p>
+              <p class="text-sm text-slate-700">{{ item.explanation }}</p>
             </div>
           }
         </div>

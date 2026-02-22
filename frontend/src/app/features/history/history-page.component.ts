@@ -1,10 +1,16 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Observable, combineLatest, map } from 'rxjs';
 
-import { CalculatorStateService, ToastNotificationService, CalculationSummary } from '../../core';
+import { CalculatorStateService, CalculationSummary } from '../../core';
 import { CardComponent, LoadingComponent } from '../../shared/components';
+
+interface HistoryState {
+  history: CalculationSummary[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  isLoading: boolean;
+}
 
 @Component({
   selector: 'app-history-page',
@@ -19,102 +25,104 @@ import { CardComponent, LoadingComponent } from '../../shared/components';
         </div>
         <button
           (click)="refreshHistory()"
-          [disabled]="isLoading()"
+          [disabled]="isLoadingHistory$ | async"
           class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
         >
           🔄 Refresh
         </button>
       </div>
 
-      @if (isLoading() && history().length === 0) {
-        <app-card>
-          <app-loading message="Loading calculation history..." />
-        </app-card>
-      } @else if (history().length === 0) {
-        <app-card>
-          <div class="text-center py-12">
-            <p class="text-gray-500 mb-4">No calculations found</p>
-            <button
-              (click)="goToCalculator()"
-              class="px-4 py-2 text-sm bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors"
-            >
-              Start New Calculation
-            </button>
-          </div>
-        </app-card>
-      } @else {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          @for (item of history(); track item.id) {
-            <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-              <div class="flex items-start justify-between mb-3">
-                <div>
-                  <h3 class="font-medium text-gray-900">
-                    {{ formatCurrency(item.net_estate) }}
-                  </h3>
-                  <p class="text-xs text-gray-500 mt-1">
-                    {{ formatDate(item.created_at) }}
-                  </p>
+      @if (state$ | async; as state) {
+        @if (state.isLoading && state.history.length === 0) {
+          <app-card>
+            <app-loading message="Loading calculation history..." />
+          </app-card>
+        } @else if (state.history.length === 0) {
+          <app-card>
+            <div class="text-center py-12">
+              <p class="text-gray-500 mb-4">No calculations found</p>
+              <button
+                (click)="goToCalculator()"
+                class="px-4 py-2 text-sm bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                Start New Calculation
+              </button>
+            </div>
+          </app-card>
+        } @else {
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            @for (item of state.history; track item.id) {
+              <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                <div class="flex items-start justify-between mb-3">
+                  <div>
+                    <h3 class="font-medium text-gray-900">
+                      {{ formatCurrency(item.net_estate) }}
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-1">
+                      {{ formatDate(item.created_at) }}
+                    </p>
+                  </div>
+                  <span
+                    [class]="getStatusClass(item.status)"
+                    class="px-2 py-1 text-xs rounded-full"
+                  >
+                    {{ formatStatus(item.status) }}
+                  </span>
                 </div>
-                <span
-                  [class]="getStatusClass(item.status)"
-                  class="px-2 py-1 text-xs rounded-full"
-                >
-                  {{ formatStatus(item.status) }}
-                </span>
-              </div>
 
-              <div class="flex items-center justify-between text-sm text-gray-600 mb-4">
-                <span>👥 {{ item.heir_count }} heir{{ item.heir_count !== 1 ? 's' : '' }}</span>
-              </div>
+                <div class="flex items-center justify-between text-sm text-gray-600 mb-4">
+                  <span>👥 {{ item.heir_count }} heir{{ item.heir_count !== 1 ? 's' : '' }}</span>
+                </div>
 
-              <div class="flex gap-2">
-                <button
-                  (click)="viewCalculation(item.id)"
-                  class="flex-1 px-3 py-1.5 text-xs bg-primary-800 text-white rounded hover:bg-primary-700 transition-colors"
-                >
-                  View
-                </button>
-                <button
-                  (click)="exportCalculation(item.id)"
-                  class="px-3 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-50 transition-colors"
-                  title="Export as JSON"
-                >
-                  📄
-                </button>
-                <button
-                  (click)="deleteCalculation(item.id)"
-                  [disabled]="isDeleting(item.id)"
-                  class="px-3 py-1.5 text-xs border border-red-300 text-red-600 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
-                  title="Delete"
-                >
-                  🗑️
-                </button>
+                <div class="flex gap-2">
+                  <button
+                    (click)="viewCalculation(item.id)"
+                    class="flex-1 px-3 py-1.5 text-xs bg-primary-800 text-white rounded hover:bg-primary-700 transition-colors"
+                  >
+                    View
+                  </button>
+                  <button
+                    (click)="exportCalculation(item.id)"
+                    class="px-3 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-50 transition-colors"
+                    title="Export as JSON"
+                  >
+                    📄
+                  </button>
+                  <button
+                    (click)="deleteCalculation(item.id)"
+                    [disabled]="isDeleting(item.id)"
+                    class="px-3 py-1.5 text-xs border border-red-300 text-red-600 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
+                    title="Delete"
+                  >
+                    🗑️
+                  </button>
+                </div>
               </div>
+            }
+          </div>
+
+          <!-- Pagination -->
+          @if (state.pagination.totalPages > 1) {
+            <div class="mt-6 flex items-center justify-center gap-2">
+              <button
+                (click)="goToPage(state.pagination.page - 1, state.pagination.totalPages)"
+                [disabled]="state.pagination.page === 1"
+                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <span class="text-sm text-gray-600">
+                Page {{ state.pagination.page }} of {{ state.pagination.totalPages }}
+              </span>
+              <button
+                (click)="goToPage(state.pagination.page + 1, state.pagination.totalPages)"
+                [disabled]="state.pagination.page === state.pagination.totalPages"
+                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
             </div>
           }
-        </div>
-
-        <!-- Pagination -->
-        @if (pagination().totalPages > 1) {
-          <div class="mt-6 flex items-center justify-center gap-2">
-            <button
-              (click)="goToPage(pagination().page - 1)"
-              [disabled]="pagination().page === 1"
-              class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Previous
-            </button>
-            <span class="text-sm text-gray-600">
-              Page {{ pagination().page }} of {{ pagination().totalPages }}
-            </span>
-            <button
-              (click)="goToPage(pagination().page + 1)"
-              [disabled]="pagination().page === pagination().totalPages"
-              class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
         }
       }
     </div>
@@ -125,47 +133,58 @@ import { CardComponent, LoadingComponent } from '../../shared/components';
     }
   `]
 })
-export class HistoryPageComponent implements OnInit, OnDestroy {
+export class HistoryPageComponent implements OnInit {
   private readonly stateService = inject(CalculatorStateService);
-  private readonly toastService = inject(ToastNotificationService);
   private readonly router = inject(Router);
 
-  private subscriptions: Subscription[] = [];
+  // Observable streams
+  readonly history$ = this.stateService.history$;
+  readonly pagination$ = this.stateService.pagination$;
+  readonly isLoadingHistory$ = this.stateService.isLoadingHistory$;
 
-  history = () => this.stateService.getHistory();
-  pagination = () => this.stateService.getPagination();
-  isLoading = () => this.stateService.isLoading().loadingHistory;
-  isDeleting = (id: string) => this.stateService.isLoading().deleting === id;
+  // Combined state observable
+  readonly state$: Observable<HistoryState> = combineLatest([
+    this.history$,
+    this.pagination$,
+    this.isLoadingHistory$
+  ]).pipe(
+    map(([history, pagination, isLoading]) => ({
+      history,
+      pagination,
+      isLoading
+    }))
+  );
 
   ngOnInit(): void {
-    this.loadHistory();
+    // Load initial history when component initializes
+    this.loadHistory(1);
   }
 
-  ngOnDestroy(): void {
-    this.subscriptions.forEach(sub => sub.unsubscribe());
+  isDeleting(id: string): boolean {
+    return this.stateService.isLoading().deleting === id;
   }
 
   loadHistory(page: number = 1): void {
-    const sub = this.stateService.loadHistory(page, 10).subscribe({
+    this.stateService.loadHistory(page, 10).subscribe({
       error: (err: any) => {
-        this.toastService.error(err.message || 'Failed to load history');
+        console.error('Failed to load history:', err);
       }
     });
-    this.subscriptions.push(sub);
   }
 
   refreshHistory(): void {
-    this.loadHistory(this.pagination().page);
+    this.pagination$.subscribe(pagination => {
+      this.loadHistory(pagination.page);
+    });
   }
 
   viewCalculation(id: string): void {
-    // Navigate to calculator with the calculation loaded
     this.stateService.loadCalculation(id).subscribe({
       next: () => {
         this.router.navigate(['/calculator']);
       },
       error: (err: any) => {
-        this.toastService.error(err.message || 'Failed to load calculation');
+        console.error('Failed to load calculation:', err);
       }
     });
   }
@@ -177,10 +196,10 @@ export class HistoryPageComponent implements OnInit, OnDestroy {
 
     this.stateService.deleteCalculation(id).subscribe({
       next: () => {
-        this.toastService.success('Calculation deleted successfully');
+        // History is automatically refreshed after deletion
       },
       error: (err: any) => {
-        this.toastService.error(err.message || 'Failed to delete calculation');
+        console.error('Failed to delete calculation:', err);
       }
     });
   }
@@ -189,16 +208,15 @@ export class HistoryPageComponent implements OnInit, OnDestroy {
     this.stateService.exportCalculationAsJson(id).subscribe({
       next: (blob: Blob) => {
         this.downloadBlob(blob, `faraidh-calculation-${id}.json`, 'application/json');
-        this.toastService.success('Export completed successfully');
       },
       error: (err: any) => {
-        this.toastService.error(err.message || 'Failed to export calculation');
+        console.error('Failed to export calculation:', err);
       }
     });
   }
 
-  goToPage(page: number): void {
-    if (page < 1 || page > this.pagination().totalPages) {
+  goToPage(page: number, totalPages: number): void {
+    if (page < 1 || page > totalPages) {
       return;
     }
     this.loadHistory(page);

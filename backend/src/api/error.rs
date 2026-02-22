@@ -29,6 +29,9 @@ pub enum ApiError {
 
 impl From<FaraidhError> for ApiError {
     fn from(err: FaraidhError) -> Self {
+        // Log the actual error for debugging
+        tracing::error!("API Error: {:?}", err);
+
         match err {
             FaraidhError::NotFound { entity, id } => {
                 ApiError::NotFound(format!("{} with id {} not found", entity, id))
@@ -36,13 +39,13 @@ impl From<FaraidhError> for ApiError {
             FaraidhError::InvalidInput(msg) => ApiError::BadRequest(msg),
             FaraidhError::ConstraintViolation(msg) => ApiError::UnprocessableEntity(msg),
             FaraidhError::Calculation(msg) => ApiError::UnprocessableEntity(msg),
-            FaraidhError::DatabaseConnection(_) => {
-                ApiError::Internal("Database error occurred".to_string())
+            FaraidhError::DatabaseConnection(err) => {
+                ApiError::Internal(format!("Database error: {}", err))
             }
-            FaraidhError::DatabaseTransaction(_) => {
-                ApiError::Internal("Database transaction error".to_string())
+            FaraidhError::DatabaseTransaction(err) => {
+                ApiError::Internal(format!("Database transaction error: {}", err))
             }
-            FaraidhError::Internal(_msg) => ApiError::Internal("An internal error occurred".to_string()),
+            FaraidhError::Internal(msg) => ApiError::Internal(format!("Internal error: {}", msg)),
         }
     }
 }
@@ -83,10 +86,10 @@ impl IntoResponse for ApiError {
                 msg,
                 None,
             ),
-            ApiError::Internal(_msg) => (
+            ApiError::Internal(msg) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "INTERNAL_ERROR",
-                "An internal error occurred".to_string(), // Don't leak internal messages
+                msg, // Show the actual error message for debugging
                 None,
             ),
         };

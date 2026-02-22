@@ -72,7 +72,7 @@ pub struct HeirInput {
 #[derive(Debug, Serialize)]
 pub struct CalculateResponse {
     /// Unique calculation identifier
-    pub id: Uuid,
+    pub id: String,
 
     /// Estate breakdown
     pub estate: EstateBreakdown,
@@ -81,7 +81,7 @@ pub struct CalculateResponse {
     pub heirs: Vec<HeirDistribution>,
 
     /// Calculation status
-    pub status: CalculationStatus,
+    pub status: String,
 
     /// Whether aul (proportional reduction) was applied
     pub has_aul: bool,
@@ -164,7 +164,7 @@ pub struct CalculationsListResponse {
 #[derive(Debug, Serialize)]
 pub struct CalculationSummary {
     /// Calculation ID
-    pub id: Uuid,
+    pub id: String,
 
     /// Net estate amount
     pub net_estate: String,
@@ -173,7 +173,7 @@ pub struct CalculationSummary {
     pub heir_count: usize,
 
     /// Calculation status
-    pub status: CalculationStatus,
+    pub status: String,
 
     /// Creation timestamp
     pub created_at: DateTime<Utc>,
@@ -199,7 +199,7 @@ pub struct PaginationMeta {
 #[derive(Debug, Serialize)]
 pub struct CalculationDetailResponse {
     /// Calculation ID
-    pub id: Uuid,
+    pub id: String,
 
     /// Estate breakdown
     pub estate: EstateBreakdown,
@@ -208,7 +208,7 @@ pub struct CalculationDetailResponse {
     pub heirs: Vec<HeirDistribution>,
 
     /// Calculation status
-    pub status: CalculationStatus,
+    pub status: String,
 
     /// Warnings
     pub warnings: Vec<String>,

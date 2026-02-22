@@ -1,5 +1,5 @@
-import { Component, input, output, model } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, output } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { InputComponent } from '../../../shared/components';
 
 export interface EstateData {
@@ -14,41 +14,46 @@ export interface EstateData {
   imports: [ReactiveFormsModule, InputComponent],
   template: `
     <div class="space-y-4">
-      <h3 class="text-base font-semibold text-gray-900 mb-4">Estate Information</h3>
-
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
         <app-input
-          label="Total Estate Amount"
+          label="Total Harta Meninggal (Rp)"
           type="number"
-          placeholder="Enter total estate value"
+          placeholder="Contoh: 1000000000"
           formControlName="estate_amount"
           [error]="errors['estate_amount']"
-          hint="The total value of the estate"
+          hint="Total aset pewaris sebelum pengurangan"
         />
 
         <app-input
-          label="Debt"
+          label="Hutang Meninggal"
           type="number"
-          placeholder="Enter debt amount"
+          placeholder="Masukkan total hutang"
           formControlName="debt"
           [error]="errors['debt']"
-          hint="Outstanding debts to be deducted"
+          hint="Hutang dibayarkan sebelum pembagian"
         />
 
         <app-input
-          label="Will/Bequest Amount"
+          label="Wasiat Meninggal"
           type="number"
-          placeholder="Enter will amount"
+          placeholder="Maksimal 1/3 setelah hutang"
           formControlName="will_amount"
           [error]="errors['will_amount']"
-          hint="Maximum 1/3 of net estate (after debt)"
+          hint="Wasiat berlaku maksimal sepertiga"
         />
 
-        @if (willLimitWarning()) {
-          <div class="text-xs text-warning-500 bg-yellow-50 p-2 rounded">
-            ⚠️ {{ willLimitWarning() }}
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Harta Dibagi</span>
+            <span class="font-semibold text-slate-900">{{ toCurrency(netEstate()) }}</span>
           </div>
-        }
+          <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+            <span>Total Porsi</span>
+            <span [class.text-emerald-600]="!willLimitWarning()" [class.text-amber-600]="!!willLimitWarning()">
+              {{ willLimitWarning() ? 'Perlu koreksi wasiat' : 'Aman' }}
+            </span>
+          </div>
+        </div>
       </form>
     </div>
   `,
@@ -66,14 +71,33 @@ export class EstateFormComponent {
       estate_amount: [0, [Validators.required, Validators.min(0)]],
       debt: [0, [Validators.min(0)]],
       will_amount: [0, [Validators.min(0)]],
-    });
+    }, { validators: this.willLimitValidator });
 
     this.form.valueChanges.subscribe(() => {
       this.updateErrors();
-      this.valueChanges.emit(this.form.value as EstateData);
+      this.valueChanges.emit(this.getEstateData());
       this.formValid.emit(this.form.valid);
     });
+
+    this.updateErrors();
+    this.valueChanges.emit(this.getEstateData());
+    this.formValid.emit(this.form.valid);
   }
+
+  private willLimitValidator = (control: AbstractControl): ValidationErrors | null => {
+    const estate = Number(control.get('estate_amount')?.value || 0);
+    const debt = Number(control.get('debt')?.value || 0);
+    const will = Number(control.get('will_amount')?.value || 0);
+
+    const balanceAfterDebt = Math.max(0, estate - debt);
+    const maxWill = balanceAfterDebt / 3;
+
+    if (will > maxWill && maxWill >= 0) {
+      return { willExceedsLimit: true };
+    }
+
+    return null;
+  };
 
   private updateErrors(): void {
     const estate = this.form.get('estate_amount');
@@ -83,40 +107,64 @@ export class EstateFormComponent {
     this.errors = {
       estate_amount:
         estate?.invalid && estate?.touched
-          ? 'Estate amount must be a positive number'
+          ? 'Total harta tidak boleh negatif'
           : '',
       debt:
-        debt?.invalid && debt?.touched ? 'Debt cannot be negative' : '',
+        debt?.invalid && debt?.touched ? 'Hutang tidak boleh negatif' : '',
       will_amount:
-        will?.invalid && will?.touched ? 'Will amount cannot be negative' : '',
+        will?.invalid && will?.touched
+          ? 'Wasiat tidak boleh negatif'
+          : this.form.errors?.['willExceedsLimit']
+            ? this.willLimitWarning()
+            : '',
     };
   }
 
   willLimitWarning(): string {
-    const estate = this.form.get('estate_amount')?.value || 0;
-    const debt = this.form.get('debt')?.value || 0;
-    const will = this.form.get('will_amount')?.value || 0;
+    const estate = Number(this.form.get('estate_amount')?.value || 0);
+    const debt = Number(this.form.get('debt')?.value || 0);
+    const will = Number(this.form.get('will_amount')?.value || 0);
 
-    const netEstate = estate - debt;
+    const netEstate = Math.max(0, estate - debt);
     const maxWill = Math.floor(netEstate / 3);
 
     if (will > maxWill && maxWill > 0) {
-      return `Will exceeds maximum of 1/3 net estate (max: ${maxWill})`;
+      return `Wasiat melebihi batas 1/3 (maks: ${this.toCurrency(maxWill)})`;
     }
     return '';
   }
 
+  netEstate(): number {
+    const estate = Number(this.form.get('estate_amount')?.value || 0);
+    const debt = Number(this.form.get('debt')?.value || 0);
+    const will = Number(this.form.get('will_amount')?.value || 0);
+    return Math.max(0, estate - debt - will);
+  }
+
+  toCurrency(amount: number): string {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount || 0);
+  }
+
   onSubmit(): void {
     if (this.form.valid) {
-      this.valueChanges.emit(this.form.value as EstateData);
+      this.valueChanges.emit(this.getEstateData());
     }
   }
 
   getEstateData(): EstateData {
-    return this.form.value as EstateData;
+    return {
+      estate_amount: Number(this.form.get('estate_amount')?.value || 0),
+      debt: Number(this.form.get('debt')?.value || 0),
+      will_amount: Number(this.form.get('will_amount')?.value || 0),
+    };
   }
 
   isFormValid(): boolean {
-    return this.form.valid && !this.willLimitWarning();
+    return this.form.valid;
   }
 }

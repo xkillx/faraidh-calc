@@ -13,7 +13,7 @@ use crate::api::validation::validate_calculation_request;
 use crate::api::{ApiResult, ApiError};
 use crate::domain::{Estate, Heir, HeirSet};
 use crate::engine::FaraidhEngine;
-use crate::models::{CreateCalculation, Heir as ModelHeir, HeirType as ModelHeirType};
+use crate::models::{CreateCalculation, UpdateCalculation, Heir as ModelHeir, HeirType as ModelHeirType};
 use crate::repository::{CalculationRepository, HeirRepository};
 
 /// POST /api/v1/calculate - Calculate inheritance distribution
@@ -57,16 +57,23 @@ pub async fn calculate(
     // Save heirs
     for heir_input in &request.heirs {
         let model_heir = ModelHeir::new(
-            saved_calc.id,
+            saved_calc.id.clone(),
             ModelHeirType::from(heir_input.heir_type),
             heir_input.count as i32,
         );
         heir_repo.create(model_heir).await?;
     }
 
+    // Update status to completed after successful calculation
+    let update_calc = UpdateCalculation {
+        status: "completed".to_string(),
+        net_estate: Some(result.estate.net_amount.clone()),
+    };
+    let updated_calc = calc_repo.update(saved_calc.id.clone(), update_calc).await?;
+
     // Convert result to response DTO
     let response = CalculateResponse {
-        id: saved_calc.id,
+        id: updated_calc.id.clone(),
         estate: EstateBreakdown {
             gross: result.estate.gross_amount,
             debt: result.estate.debt,
@@ -78,10 +85,10 @@ pub async fn calculate(
             .into_iter()
             .map(|h| convert_heir_result(h))
             .collect(),
-        status: saved_calc.status,
+        status: updated_calc.status,
         has_aul: result.has_aul,
         warnings: result.warnings,
-        created_at: saved_calc.created_at,
+        created_at: updated_calc.created_at,
     };
 
     Ok(Json(response))
@@ -90,29 +97,53 @@ pub async fn calculate(
 /// GET /api/v1/calculations/:id - Get calculation by ID
 pub async fn get_calculation(
     State(state): State<AppState>,
-    Path(id): Path<uuid::Uuid>,
+    Path(id): Path<String>,
 ) -> ApiResult<Json<CalculationDetailResponse>> {
     let calc_repo = CalculationRepository::new(state.db.clone());
-    let calculation = calc_repo.find_by_id(id).await?;
+    let calculation = calc_repo.find_by_id(id.clone()).await?;
 
     let heir_repo = HeirRepository::new(state.db.clone());
-    let _heirs = heir_repo.find_by_calculation_id(id).await?;
+    let model_heirs = heir_repo.find_by_calculation_id(id).await?;
 
-    let estate = EstateBreakdown {
-        gross: calculation.estate_amount.clone(),
-        debt: calculation.debt.clone(),
-        will: calculation.will_amount.clone(),
-        net: calculation.net_estate.clone(),
+    // Re-run the calculation with the saved data
+    let estate = Estate::new(
+        calculation.estate_amount.clone(),
+        calculation.debt.clone(),
+        calculation.will_amount.clone(),
+    ).map_err(|e| ApiError::Internal(format!("Invalid estate data: {}", e)))?;
+
+    let mut heirs = HeirSet::new();
+    for model_heir in model_heirs {
+        let heir_type = model_heir.heir_type.parse::<crate::domain::HeirType>()
+            .map_err(|_| ApiError::Internal(format!("Invalid heir type in database: {}", model_heir.heir_type)))?;
+        let count: u32 = model_heir.count.try_into()
+            .map_err(|_| ApiError::Internal(format!("Invalid heir count: {}", model_heir.count)))?;
+        let heir = Heir::new(heir_type, count);
+        heirs.add_heir(heir);
+    }
+
+    let result = FaraidhEngine::calculate_inheritance(estate, heirs)
+        .map_err(|e| ApiError::Internal(format!("Calculation failed: {}", e)))?;
+
+    let estate_breakdown = EstateBreakdown {
+        gross: result.estate.gross_amount,
+        debt: result.estate.debt,
+        will: result.estate.bequest,
+        net: result.estate.net_amount,
     };
 
-    // TODO: Load distribution results from results table
-    // For now, return empty list
+    let heir_distributions: Vec<HeirDistribution> = result
+        .heirs
+        .into_iter()
+        .map(|h| convert_heir_result(h))
+        .collect();
+
     let response = CalculationDetailResponse {
         id: calculation.id,
-        estate,
-        heirs: vec![],
+        estate: estate_breakdown,
+        heirs: heir_distributions,
         status: calculation.status,
-        warnings: vec![],
+        warnings: result.warnings,
         created_at: calculation.created_at,
         updated_at: calculation.updated_at,
     };
@@ -164,7 +195,7 @@ pub async fn list_calculations(
 /// DELETE /api/v1/calculations/:id - Delete a calculation
 pub async fn delete_calculation(
     State(state): State<AppState>,
-    Path(id): Path<uuid::Uuid>,
+    Path(id): Path<String>,
 ) -> ApiResult<axum::http::StatusCode> {
     let calc_repo = CalculationRepository::new(state.db.clone());
     calc_repo.delete(id).await?;

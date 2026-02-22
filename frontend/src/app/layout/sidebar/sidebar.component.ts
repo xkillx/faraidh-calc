@@ -12,23 +12,23 @@ interface NavItem {
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <aside class="w-72 h-screen bg-primary-900 text-white flex flex-col fixed left-0 top-0">
-      <div class="p-6 border-b border-primary-700">
-        <h1 class="text-xl font-bold tracking-tight">FaraidhCalc</h1>
-        <p class="text-xs text-primary-300 mt-1">Islamic Inheritance Calculator</p>
+    <aside class="w-[280px] shrink-0 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div class="bg-gradient-to-r from-primary-900 to-primary-700 px-5 py-6 text-white">
+        <h1 class="text-2xl font-semibold tracking-tight">FaraidhCalc</h1>
+        <p class="mt-1 text-xs text-slate-200">Islamic Inheritance Engine</p>
       </div>
 
-      <nav class="flex-1 p-4">
-        <ul class="space-y-2">
+      <nav class="p-4">
+        <p class="px-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Navigasi</p>
+        <ul class="mt-2 space-y-1.5">
           @for (item of navItems(); track item.path) {
             <li>
               <a
                 [routerLink]="item.path"
-                routerLinkActive="bg-primary-800 text-white"
-                [class.text-primary-300]="!isCurrentRoute(item.path)"
-                class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors hover:bg-primary-800"
+                routerLinkActive="bg-primary-50 text-primary-900 border-primary-200"
+                class="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-sm text-slate-600 transition-colors hover:bg-slate-50"
               >
-                <span class="text-lg">{{ item.icon }}</span>
+                <span class="text-base">{{ item.icon }}</span>
                 <span>{{ item.label }}</span>
               </a>
             </li>
@@ -36,20 +36,17 @@ interface NavItem {
         </ul>
       </nav>
 
-      <div class="p-4 border-t border-primary-700 text-xs text-primary-400">
-        <p>Day 5 — Angular UI</p>
+      <div class="mx-4 mb-4 rounded-lg border border-success-500/20 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+        <p class="font-medium">Sesuai Syariah</p>
+        <p class="mt-0.5 text-emerald-600">Perhitungan otomatis berbasis kaidah faraidh.</p>
       </div>
     </aside>
   `,
 })
 export class SidebarComponent {
   navItems = input<NavItem[]>([
-    { path: '/calculator', label: 'Calculator', icon: '🧮' },
-    { path: '/history', label: 'History', icon: '📜' },
-    { path: '/about', label: 'About', icon: 'ℹ️' },
+    { path: '/calculator', label: 'Dashboard', icon: '⌂' },
+    { path: '/history', label: 'Riwayat', icon: '🕘' },
+    { path: '/about', label: 'Tentang', icon: 'ⓘ' },
   ]);
-
-  isCurrentRoute(path: string): boolean {
-    return typeof window !== 'undefined' && window.location.pathname === path;
-  }
 }

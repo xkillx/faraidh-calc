@@ -1,11 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import type { HeirDistribution, FractionDto } from '../../../core/models';
-import { TableComponent, type TableColumn } from '../../../shared/components';
 
-/**
- * Format currency for display
- */
 function formatCurrency(amountStr: string): string {
   const amount = parseFloat(amountStr) || 0;
   return new Intl.NumberFormat('id-ID', {
@@ -16,20 +12,13 @@ function formatCurrency(amountStr: string): string {
   }).format(amount);
 }
 
-/**
- * Format heir type for display (convert PascalCase to Title Case)
- */
 function formatHeirType(type: string): string {
-  // Convert PascalCase to space-separated words
   return type
     .replace(/([A-Z])/g, ' $1')
     .trim()
-    .replace(/\b\w/g, l => l.toUpperCase());
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-/**
- * Format fraction for display
- */
 function formatFraction(fraction: FractionDto): string {
   return fraction.display || `${fraction.numerator}/${fraction.denominator}`;
 }
@@ -37,67 +26,108 @@ function formatFraction(fraction: FractionDto): string {
 @Component({
   selector: 'app-result-table',
   standalone: true,
-  imports: [CommonModule, TableComponent],
+  imports: [CommonModule],
   template: `
-    <div class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold text-gray-900">Calculation Results</h3>
-        <div class="flex gap-2">
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-2xl font-semibold text-slate-800">Hasil Pembagian Warisan</h3>
+        <div class="flex gap-2 text-sm">
           <button
             (click)="print.emit()"
-            class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            title="Print results"
+            class="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 transition-colors"
+            title="Cetak hasil"
           >
-            🖨️ Print
+            Export PDF
           </button>
           <button
             (click)="exportJson.emit()"
-            class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            title="Export as JSON"
+            class="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 transition-colors"
+            title="Ekspor JSON"
           >
-            📄 JSON
+            JSON
           </button>
           <button
             (click)="exportCsv.emit()"
-            class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            title="Export as CSV"
+            class="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 transition-colors"
+            title="Ekspor CSV"
           >
-            📊 CSV
+            CSV
           </button>
         </div>
       </div>
 
       @if (distributions().length === 0) {
-        <div class="text-center py-8 text-gray-500">
-          No results yet. Complete the form and click Calculate.
+        <div class="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">
+          Belum ada hasil. Lengkapi data lalu klik hitung pembagian.
         </div>
       } @else {
-        <app-table
-          [columns]="tableColumns"
-          [data]="tableData()"
-          emptyMessage="No distributions available"
-        />
+        <div class="grid gap-5 xl:grid-cols-12">
+          <div class="xl:col-span-8 overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full min-w-[760px] border-collapse text-sm">
+              <thead class="bg-slate-50 text-slate-600">
+                <tr>
+                  <th class="px-4 py-3 text-left font-semibold">Ahli Waris</th>
+                  <th class="px-4 py-3 text-left font-semibold">Fraksi</th>
+                  <th class="px-4 py-3 text-left font-semibold">Persentase</th>
+                  <th class="px-4 py-3 text-left font-semibold">Rupiah</th>
+                  <th class="px-4 py-3 text-left font-semibold">Penjelasan</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of distributions(); track item.heir_type + '-' + item.count) {
+                  <tr class="border-t border-slate-100 hover:bg-slate-50/60">
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ formatHeirType(item.heir_type) }}</td>
+                    <td class="px-4 py-3 font-mono text-slate-700">{{ formatFraction(item.fraction) }}</td>
+                    <td class="px-4 py-3 text-slate-700">{{ item.percentage }}%</td>
+                    <td class="px-4 py-3 text-slate-700">{{ formatCurrency(item.amount) }}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">{{ shortExplanation(item.explanation) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
 
-        <div class="border-t border-gray-200 pt-4 mt-4">
-          <h4 class="text-sm font-medium text-gray-900 mb-3">Estate Summary</h4>
-          <div class="grid grid-cols-2 gap-4 text-sm">
-            <div class="p-3 bg-gray-50 rounded-lg">
-              <span class="text-gray-500 block text-xs">Total Estate</span>
-              <span class="font-medium">{{ formatCurrency(gross()) }}</span>
+          <div class="xl:col-span-4 rounded-xl border border-slate-200 p-4">
+            <div class="mx-auto flex h-44 w-44 items-center justify-center rounded-full" [style.background]="chartGradient()">
+              <div class="h-[140px] w-[140px] rounded-full bg-white"></div>
             </div>
-            <div class="p-3 bg-gray-50 rounded-lg">
-              <span class="text-gray-500 block text-xs">Net Estate</span>
-              <span class="font-medium">{{ formatCurrency(net()) }}</span>
-            </div>
-            <div class="p-3 bg-red-50 rounded-lg">
-              <span class="text-red-600 block text-xs">Debt Deducted</span>
-              <span class="font-medium text-red-700">{{ formatCurrency(debt()) }}</span>
-            </div>
-            <div class="p-3 bg-amber-50 rounded-lg">
-              <span class="text-amber-600 block text-xs">Will Deducted</span>
-              <span class="font-medium text-amber-700">{{ formatCurrency(will()) }}</span>
+
+            <div class="mt-4 space-y-2 text-sm">
+              @for (item of chartItems(); track item.label) {
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full" [style.backgroundColor]="item.color"></span>
+                    <span class="text-slate-700">{{ item.label }}</span>
+                  </div>
+                  <span class="text-slate-600">{{ item.amount }}</span>
+                </div>
+              }
             </div>
           </div>
+        </div>
+
+        <div class="grid gap-3 text-sm md:grid-cols-4">
+          <div class="rounded-lg bg-slate-50 p-3">
+            <p class="text-xs text-slate-500">Total Harta</p>
+            <p class="font-semibold text-slate-800">{{ formatCurrency(gross()) }}</p>
+          </div>
+          <div class="rounded-lg bg-red-50 p-3">
+            <p class="text-xs text-red-600">Hutang</p>
+            <p class="font-semibold text-red-700">{{ formatCurrency(debt()) }}</p>
+          </div>
+          <div class="rounded-lg bg-amber-50 p-3">
+            <p class="text-xs text-amber-600">Wasiat</p>
+            <p class="font-semibold text-amber-700">{{ formatCurrency(will()) }}</p>
+          </div>
+          <div class="rounded-lg bg-emerald-50 p-3">
+            <p class="text-xs text-emerald-600">Harta Dibagi</p>
+            <p class="font-semibold text-emerald-700">{{ formatCurrency(net()) }}</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-success-500/20 bg-emerald-50 px-4 py-3">
+          <p class="text-sm font-medium text-emerald-700">Pembagian harta sesuai syariah</p>
+          <p class="text-xs text-emerald-600">Hasil dihitung berdasarkan aturan faraidh dan komposisi ahli waris.</p>
         </div>
       }
     </div>
@@ -114,22 +144,49 @@ export class ResultTableComponent {
   exportJson = output<void>();
   exportCsv = output<void>();
 
-  tableColumns: TableColumn[] = [
-    { key: 'heir_type', header: 'Heir' },
-    { key: 'count', header: 'Count' },
-    { key: 'fraction', header: 'Fraction', mono: true },
-    { key: 'percentage', header: 'Percentage' },
-    { key: 'amount', header: 'Amount' },
-  ];
+  private readonly colors = ['#0ea5a4', '#22c55e', '#eab308', '#38bdf8', '#6366f1', '#f97316'];
 
-  tableData(): Record<string, any>[] {
-    return this.distributions().map((d) => ({
-      heir_type: formatHeirType(d.heir_type),
-      count: d.count,
-      fraction: formatFraction(d.fraction),
-      percentage: d.percentage,
-      amount: formatCurrency(d.amount),
+  chartItems(): Array<{ label: string; amount: string; color: string; percent: number }> {
+    return this.distributions().map((item, index) => ({
+      label: formatHeirType(item.heir_type),
+      amount: formatCurrency(item.amount),
+      color: this.colors[index % this.colors.length],
+      percent: this.parsePercent(item.percentage),
     }));
+  }
+
+  chartGradient(): string {
+    const segments = this.chartItems();
+    let start = 0;
+    const stops = segments.map((segment) => {
+      const end = start + segment.percent;
+      const stop = `${segment.color} ${start}% ${end}%`;
+      start = end;
+      return stop;
+    });
+
+    return `conic-gradient(${stops.join(', ')})`;
+  }
+
+  private parsePercent(value: string): number {
+    const parsed = parseFloat((value || '').replace('%', ''));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  shortExplanation(text: string): string {
+    if (!text) {
+      return '-';
+    }
+
+    return text.length > 92 ? `${text.slice(0, 92)}...` : text;
+  }
+
+  formatHeirType(type: string): string {
+    return formatHeirType(type);
+  }
+
+  formatFraction(fraction: FractionDto): string {
+    return formatFraction(fraction);
   }
 
   formatCurrency(amountStr: string): string {
