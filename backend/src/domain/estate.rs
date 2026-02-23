@@ -141,22 +141,114 @@ impl fmt::Display for Estate {
 mod tests {
     use super::*;
 
+    // ==================== TC-ESTATE-001: Gross Estate Validation ====================
     #[test]
-    fn test_estate_creation() {
+    fn test_estate_creation_positive_value() {
+        // TC-ESTATE-001: Verify gross estate accepts valid positive values
         let estate = Estate::new("100000000".to_string(), "10000000".to_string(), "5000000".to_string()).unwrap();
         assert_eq!(estate.net_amount, "85000000");
+        assert!(!estate.is_insufficient());
+    }
+
+    // ==================== TC-ESTATE-002: Negative Gross Estate Rejection ====================
+    #[test]
+    fn test_negative_gross_estate_rejected() {
+        // TC-ESTATE-002: Verify negative gross estate is rejected
+        let result = Estate::new("-1000".to_string(), "0".to_string(), "0".to_string());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Gross amount cannot be negative"));
     }
 
     #[test]
-    fn test_bequest_exceeds_limit() {
-        let result = Estate::new("100000000".to_string(), "0".to_string(), "40000000".to_string());
+    fn test_negative_debt_rejected() {
+        let result = Estate::new("100000".to_string(), "-5000".to_string(), "0".to_string());
         assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Debt cannot be negative"));
     }
 
+    #[test]
+    fn test_negative_bequest_rejected() {
+        let result = Estate::new("100000".to_string(), "0".to_string(), "-10000".to_string());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Bequest cannot be negative"));
+    }
+
+    // ==================== TC-ESTATE-003: Debt Cannot Exceed Gross Estate ====================
     #[test]
     fn test_debt_exceeds_gross() {
-        let result = Estate::new("100000000".to_string(), "150000000".to_string(), "0".to_string());
+        // TC-ESTATE-003: Verify debt validation
+        let result = Estate::new("100000".to_string(), "150000".to_string(), "0".to_string());
         assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Debt exceeds gross estate amount"));
+    }
+
+    #[test]
+    fn test_debt_equals_gross() {
+        // Edge case: debt equals gross estate
+        let estate = Estate::new("100000".to_string(), "100000".to_string(), "0".to_string()).unwrap();
+        assert_eq!(estate.net_amount, "0");
+        assert!(estate.is_insufficient());
+    }
+
+    // ==================== TC-ESTATE-004: Bequest Maximum 1/3 Validation ====================
+    #[test]
+    fn test_bequest_exceeds_one_third() {
+        // TC-ESTATE-004: Bequest exceeds 1/3 of net estate after debts
+        let result = Estate::new("100000".to_string(), "0".to_string(), "40000".to_string());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Bequest exceeds 1/3"));
+    }
+
+    #[test]
+    fn test_bequest_exceeds_one_third_with_debt() {
+        // Estate 100000, debt 10000, max bequest = (100000 - 10000) / 3 = 30000
+        let result = Estate::new("100000".to_string(), "10000".to_string(), "35000".to_string());
+        assert!(result.is_err());
+    }
+
+    // ==================== TC-ESTATE-005: Bequest Exactly 1/3 Accepted ====================
+    #[test]
+    fn test_bequest_exactly_one_third() {
+        // TC-ESTATE-005: Bequest at exactly 1/3 boundary
+        // Estate 99000, max bequest = 33000
+        let estate = Estate::new("99000".to_string(), "0".to_string(), "33000".to_string()).unwrap();
+        assert_eq!(estate.net_amount, "66000");
+        assert!(!estate.is_insufficient());
+    }
+
+    #[test]
+    fn test_bequest_one_third_with_debt() {
+        // Estate 100000, debt 10000, max bequest = 30000
+        let estate = Estate::new("100000".to_string(), "10000".to_string(), "30000".to_string()).unwrap();
+        assert_eq!(estate.net_amount, "60000");
+    }
+
+    // ==================== TC-ESTATE-006: Net Estate Calculation Order ====================
+    #[test]
+    fn test_deduction_order() {
+        // TC-ESTATE-006: Verify proper deduction order
+        // Gross: 100000
+        // Step 1: After debt (10000) = 90000
+        // Step 2: After funeral (5000) = 85000
+        // Step 3: After bequest (15000, which is 1/3 of 45000) = 70000
+        let estate = Estate::with_funeral_expenses(
+            "100000".to_string(),
+            "10000".to_string(),
+            "5000".to_string(),
+            "15000".to_string(),
+        )
+        .unwrap();
+        assert_eq!(estate.gross_amount, "100000");
+        assert_eq!(estate.debt, "10000");
+        assert_eq!(estate.funeral_expenses, "5000");
+        assert_eq!(estate.bequest, "15000");
+        assert_eq!(estate.net_amount, "70000");
+    }
+
+    #[test]
+    fn test_net_amount_i64() {
+        let estate = Estate::new("100000".to_string(), "20000".to_string(), "10000".to_string()).unwrap();
+        assert_eq!(estate.net_amount_i64(), 70000);
     }
 
     #[test]
@@ -169,5 +261,63 @@ mod tests {
         )
         .unwrap();
         assert_eq!(estate.net_amount, "80000000");
+    }
+
+    #[test]
+    fn test_negative_funeral_expenses_rejected() {
+        let result = Estate::with_funeral_expenses(
+            "100000".to_string(),
+            "0".to_string(),
+            "-5000".to_string(),
+            "0".to_string(),
+        );
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Funeral expenses cannot be negative"));
+    }
+
+    #[test]
+    fn test_total_deductions_exceed_gross() {
+        let result = Estate::with_funeral_expenses(
+            "100000".to_string(),
+            "40000".to_string(),
+            "30000".to_string(),
+            "40000".to_string(), // Total deductions = 110000 > 100000
+        );
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Total deductions exceed gross estate amount"));
+    }
+
+    #[test]
+    fn test_zero_gross_estate() {
+        // TC-EDGE-001: Handle estate = 0
+        let estate = Estate::new("0".to_string(), "0".to_string(), "0".to_string()).unwrap();
+        assert_eq!(estate.net_amount, "0");
+        assert!(estate.is_insufficient());
+    }
+
+    #[test]
+    fn test_zero_net_after_deductions() {
+        // Estate exactly equals all deductions
+        let estate = Estate::new("100000".to_string(), "50000".to_string(), "16666".to_string()).unwrap();
+        // 100000 - 50000 - 16666 = 33334
+        assert_eq!(estate.net_amount, "33334");
+    }
+
+    #[test]
+    fn test_invalid_parse() {
+        // TC-EDGE-002: Handle invalid input
+        let result = Estate::new("invalid".to_string(), "0".to_string(), "0".to_string());
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("Invalid gross amount"));
+    }
+
+    #[test]
+    fn test_estate_display() {
+        let estate = Estate::new("100000".to_string(), "10000".to_string(), "5000".to_string()).unwrap();
+        let display = format!("{}", estate);
+        assert!(display.contains("100000"));
+        assert!(display.contains("10000"));
+        assert!(display.contains("5000"));
+        assert!(display.contains("85000"));
     }
 }

@@ -30,25 +30,28 @@ function formatFraction(fraction: FractionDto): string {
   template: `
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h3 class="text-2xl font-semibold text-slate-800">Hasil Pembagian Warisan</h3>
+        <div>
+          <h3 class="text-2xl font-semibold text-slate-800">Hasil Pembagian Warisan</h3>
+          <p class="mt-1 text-sm text-slate-500">Ringkasan pembagian setiap ahli waris berdasarkan porsi faraidh.</p>
+        </div>
         <div class="flex gap-2 text-sm">
           <button
             (click)="print.emit()"
-            class="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 transition-colors"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50"
             title="Cetak hasil"
           >
             Export PDF
           </button>
           <button
             (click)="exportJson.emit()"
-            class="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 transition-colors"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50"
             title="Ekspor JSON"
           >
             JSON
           </button>
           <button
             (click)="exportCsv.emit()"
-            class="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 transition-colors"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50"
             title="Ekspor CSV"
           >
             CSV
@@ -62,7 +65,7 @@ function formatFraction(fraction: FractionDto): string {
         </div>
       } @else {
         <div class="grid gap-5 xl:grid-cols-12">
-          <div class="xl:col-span-8 overflow-x-auto rounded-xl border border-slate-200">
+          <div class="xl:col-span-8 overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table class="w-full min-w-[760px] border-collapse text-sm">
               <thead class="bg-slate-50 text-slate-600">
                 <tr>
@@ -79,7 +82,7 @@ function formatFraction(fraction: FractionDto): string {
                     <td class="px-4 py-3 font-medium text-slate-800">{{ formatHeirType(item.heir_type) }}</td>
                     <td class="px-4 py-3 font-mono text-slate-700">{{ formatFraction(item.fraction) }}</td>
                     <td class="px-4 py-3 text-slate-700">{{ item.percentage }}%</td>
-                    <td class="px-4 py-3 text-slate-700">{{ formatCurrency(item.amount) }}</td>
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ formatCurrency(item.amount) }}</td>
                     <td class="px-4 py-3 text-xs text-slate-600">{{ shortExplanation(item.explanation) }}</td>
                   </tr>
                 }
@@ -87,7 +90,8 @@ function formatFraction(fraction: FractionDto): string {
             </table>
           </div>
 
-          <div class="xl:col-span-4 rounded-xl border border-slate-200 p-4">
+          <div class="xl:col-span-4 rounded-xl border border-slate-200 bg-white p-4">
+            <p class="text-sm font-semibold text-slate-700">Komposisi Distribusi</p>
             <div class="mx-auto flex h-44 w-44 items-center justify-center rounded-full" [style.background]="chartGradient()">
               <div class="h-[140px] w-[140px] rounded-full bg-white"></div>
             </div>
@@ -107,19 +111,19 @@ function formatFraction(fraction: FractionDto): string {
         </div>
 
         <div class="grid gap-3 text-sm md:grid-cols-4">
-          <div class="rounded-lg bg-slate-50 p-3">
+          <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
             <p class="text-xs text-slate-500">Total Harta</p>
             <p class="font-semibold text-slate-800">{{ formatCurrency(gross()) }}</p>
           </div>
-          <div class="rounded-lg bg-red-50 p-3">
+          <div class="rounded-lg border border-red-200 bg-red-50 p-3">
             <p class="text-xs text-red-600">Hutang</p>
             <p class="font-semibold text-red-700">{{ formatCurrency(debt()) }}</p>
           </div>
-          <div class="rounded-lg bg-amber-50 p-3">
+          <div class="rounded-lg border border-amber-200 bg-amber-50 p-3">
             <p class="text-xs text-amber-600">Wasiat</p>
             <p class="font-semibold text-amber-700">{{ formatCurrency(will()) }}</p>
           </div>
-          <div class="rounded-lg bg-emerald-50 p-3">
+          <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
             <p class="text-xs text-emerald-600">Harta Dibagi</p>
             <p class="font-semibold text-emerald-700">{{ formatCurrency(net()) }}</p>
           </div>

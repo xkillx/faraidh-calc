@@ -15,42 +15,55 @@ export interface EstateData {
   template: `
     <div class="space-y-4">
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <app-input
-          label="Total Harta Meninggal (Rp)"
-          type="number"
-          placeholder="Contoh: 1000000000"
-          formControlName="estate_amount"
-          [error]="errors['estate_amount']"
-          hint="Total aset pewaris sebelum pengurangan"
-        />
-
-        <app-input
-          label="Hutang Meninggal"
-          type="number"
-          placeholder="Masukkan total hutang"
-          formControlName="debt"
-          [error]="errors['debt']"
-          hint="Hutang dibayarkan sebelum pembagian"
-        />
-
-        <app-input
-          label="Wasiat Meninggal"
-          type="number"
-          placeholder="Maksimal 1/3 setelah hutang"
-          formControlName="will_amount"
-          [error]="errors['will_amount']"
-          hint="Wasiat berlaku maksimal sepertiga"
-        />
-
-        <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-          <div class="flex items-center justify-between text-slate-600">
-            <span>Harta Dibagi</span>
-            <span class="font-semibold text-slate-900">{{ toCurrency(netEstate()) }}</span>
+        <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-semibold text-slate-800">Data Nilai Harta</h4>
+            <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">Rupiah</span>
           </div>
-          <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
-            <span>Total Porsi</span>
-            <span [class.text-emerald-600]="!willLimitWarning()" [class.text-amber-600]="!!willLimitWarning()">
-              {{ willLimitWarning() ? 'Perlu koreksi wasiat' : 'Aman' }}
+
+          <app-input
+            label="Total Harta Meninggal"
+            type="number"
+            placeholder="Contoh: 1000000000"
+            formControlName="estate_amount"
+            [error]="errors['estate_amount']"
+            hint="Total aset pewaris sebelum pengurangan"
+          />
+
+          <app-input
+            label="Hutang Meninggal"
+            type="number"
+            placeholder="Masukkan total hutang"
+            formControlName="debt"
+            [error]="errors['debt']"
+            hint="Hutang dibayarkan sebelum pembagian"
+          />
+
+          <app-input
+            label="Wasiat Meninggal"
+            type="number"
+            placeholder="Maksimal 1/3 setelah hutang"
+            formControlName="will_amount"
+            [error]="errors['will_amount']"
+            hint="Wasiat berlaku maksimal sepertiga"
+          />
+
+          <div class="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+            <div class="flex items-center justify-between text-slate-600">
+              <span>Batas Wasiat (1/3)</span>
+              <span class="font-semibold text-slate-800">{{ toCurrency(maxWillAmount()) }}</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-slate-600">
+              <span>Harta Dibagi</span>
+              <span class="font-semibold text-slate-900">{{ toCurrency(netEstate()) }}</span>
+            </div>
+            <span class="mt-2 inline-flex rounded-full px-2 py-0.5 text-xs"
+              [class.bg-emerald-100]="!willLimitWarning()"
+              [class.text-emerald-700]="!willLimitWarning()"
+              [class.bg-amber-100]="!!willLimitWarning()"
+              [class.text-amber-700]="!!willLimitWarning()"
+            >
+              {{ willLimitWarning() ? 'Perlu koreksi nominal wasiat' : 'Aman untuk dihitung' }}
             </span>
           </div>
         </div>
@@ -139,6 +152,12 @@ export class EstateFormComponent {
     const debt = Number(this.form.get('debt')?.value || 0);
     const will = Number(this.form.get('will_amount')?.value || 0);
     return Math.max(0, estate - debt - will);
+  }
+
+  maxWillAmount(): number {
+    const estate = Number(this.form.get('estate_amount')?.value || 0);
+    const debt = Number(this.form.get('debt')?.value || 0);
+    return Math.floor(Math.max(0, estate - debt) / 3);
   }
 
   toCurrency(amount: number): string {

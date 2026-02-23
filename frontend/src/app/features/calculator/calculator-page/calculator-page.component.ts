@@ -128,7 +128,12 @@ type UiHeirInput = { type: string; count: number };
         </div>
       </div>
 
-      <div id="calculation-results" class="space-y-6">
+      <div id="calculation-results" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <h2 class="text-lg font-semibold text-slate-800">Output Perhitungan</h2>
+          <p class="text-xs text-slate-500">Hasil otomatis dari data yang diinput</p>
+        </div>
+
         @if (error$ | async; as error) {
           <app-alert type="error" [message]="error.message" [dismissible]="true" (close)="clearError()" />
         }
@@ -168,7 +173,7 @@ type UiHeirInput = { type: string; count: number };
           }
         }
 
-        <div class="flex flex-wrap items-center justify-end gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
           <app-button variant="secondary" (click)="onExport('json')" [disabled]="!(currentCalculation$ | async)">Bagikan JSON</app-button>
           <app-button variant="primary" (click)="onPrint()" [disabled]="!(currentCalculation$ | async)">Bagikan Hasil</app-button>
         </div>

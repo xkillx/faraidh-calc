@@ -228,40 +228,178 @@ mod tests {
     use super::*;
     use crate::domain::Heir;
 
+    // ==================== TC-ASABAH-001: Son Receives All Residue ====================
     #[test]
     fn test_sons_get_asabah() {
+        // TC-ASABAH-001: Son receives remainder after fixed shares
         let mut heirs = HeirSet::new();
-        heirs.add_heir(Heir::new(HeirType::Son, 2));
+        heirs.add_heir(Heir::new(HeirType::Son, 1));
         heirs.add_heir(Heir::new(HeirType::Mother, 1));
 
-        let residue = Fraction::new(1, 3); // After mother's 1/3
+        let residue = Fraction::new(5, 6); // After mother's 1/6
         let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
 
         assert!(asabah.is_some());
         let result = asabah.unwrap();
         assert_eq!(result[0].heir_type, HeirType::Son);
-        // Each son gets 1/6 (1/3 divided by 2)
-        assert_eq!(result[0].fraction_per_heir.to_fraction_string(), "1/6");
+        assert_eq!(result[0].fraction_per_heir.to_fraction_string(), "5/6");
+        assert_eq!(result[0].total_fraction.to_fraction_string(), "5/6");
     }
 
     #[test]
+    fn test_multiple_sons_equal_shares() {
+        // TC-ASABAH-003: Multiple sons divide residue equally
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 2));
+        heirs.add_heir(Heir::new(HeirType::Mother, 1));
+
+        let residue = Fraction::new(5, 6); // After mother's 1/6
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+
+        assert!(asabah.is_some());
+        let result = asabah.unwrap();
+        assert_eq!(result[0].heir_type, HeirType::Son);
+        // Each son gets half of 5/6
+        assert_eq!(result[0].fraction_per_heir.to_fraction_string(), "5/12");
+        assert_eq!(result[0].count, 2);
+    }
+
+    // ==================== TC-ASABAH-002: Son Gets Double Daughter Share ====================
+    #[test]
     fn test_sons_and_daughters_asabah() {
+        // TC-ASABAH-002: Verify son gets exactly 2x daughter
         let mut heirs = HeirSet::new();
         heirs.add_heir(Heir::new(HeirType::Son, 1));
         heirs.add_heir(Heir::new(HeirType::Daughter, 1));
-        heirs.add_heir(Heir::new(HeirType::Wife, 1));
 
-        let residue = Fraction::new(3, 8); // After wife's 1/8 = 5/8, wife takes 1/8, residue = 3/8
+        let residue = Fraction::new(1, 3); // After fixed shares
 
         let son_asabah = AsabahRules::calculate_son_asabah(&heirs, &residue);
         assert!(son_asabah.is_some());
-        // Son gets 2/3 of residue (2 parts out of 3 total: 2 for son, 1 for daughter)
-        assert_eq!(son_asabah.unwrap().fraction_per_heir.to_fraction_string(), "1/4");
+        // Son gets 2/3 of residue (2 parts, daughter gets 1 part)
+        assert_eq!(son_asabah.unwrap().fraction_per_heir.to_fraction_string(), "2/9");
 
         let daughter_asabah = AsabahRules::calculate_daughter_asabah(&heirs, &residue);
         assert!(daughter_asabah.is_some());
-        // Daughter gets 1/3 of residue (1 part out of 3 total)
-        assert_eq!(daughter_asabah.unwrap().fraction_per_heir.to_fraction_string(), "1/8");
+        // Daughter gets 1/3 of residue
+        assert_eq!(daughter_asabah.unwrap().fraction_per_heir.to_fraction_string(), "1/9");
+    }
+
+    #[test]
+    fn test_single_daughter_single_son_ratio() {
+        // Verify son : daughter = 2 : 1
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 1));
+        heirs.add_heir(Heir::new(HeirType::Daughter, 1));
+
+        let residue = Fraction::new(1, 1); // Entire estate
+
+        let son_asabah = AsabahRules::calculate_son_asabah(&heirs, &residue).unwrap();
+        let daughter_asabah = AsabahRules::calculate_daughter_asabah(&heirs, &residue).unwrap();
+
+        // Son gets 2/3, daughter gets 1/3
+        assert_eq!(son_asabah.fraction_per_heir.to_fraction_string(), "2/3");
+        assert_eq!(daughter_asabah.fraction_per_heir.to_fraction_string(), "1/3");
+
+        // Verify ratio: 2/3 ÷ 1/3 = 2
+        let ratio = son_asabah.fraction_per_heir.div(&daughter_asabah.fraction_per_heir);
+        assert_eq!(ratio.to_fraction_string(), "2/1");
+    }
+
+    #[test]
+    fn test_two_daughters_one_son() {
+        // TC-ASABAH-004: Sons and daughters together
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 1));
+        heirs.add_heir(Heir::new(HeirType::Daughter, 2));
+
+        let residue = Fraction::new(1, 3);
+
+        let son_asabah = AsabahRules::calculate_son_asabah(&heirs, &residue).unwrap();
+        // Son gets 2 parts out of 4 total (2 for son + 1 + 1 for daughters)
+        assert_eq!(son_asabah.fraction_per_heir.to_fraction_string(), "1/6");
+
+        let daughter_asabah = AsabahRules::calculate_daughter_asabah(&heirs, &residue).unwrap();
+        // Each daughter gets 1 part out of 4
+        assert_eq!(daughter_asabah.fraction_per_heir.to_fraction_string(), "1/12");
+        assert_eq!(daughter_asabah.count, 2);
+    }
+
+    // ==================== TC-ASABAH-005: Father as Asabah ====================
+    #[test]
+    fn test_father_gets_residue() {
+        // TC-ASABAH-005: Father receives residue when no children
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Wife, 1));
+        heirs.add_heir(Heir::new(HeirType::Father, 1));
+
+        let residue = Fraction::new(3, 4); // After wife's 1/4
+
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+        assert!(asabah.is_some());
+        let result = asabah.unwrap();
+        assert_eq!(result[0].heir_type, HeirType::Father);
+        assert_eq!(result[0].fraction_per_heir.to_fraction_string(), "3/4");
+    }
+
+    #[test]
+    fn test_father_priority_over_brothers() {
+        // Father has higher priority than brothers
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Father, 1));
+        heirs.add_heir(Heir::new(HeirType::FullBrother, 1));
+
+        let residue = Fraction::new(5, 6);
+
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+        assert!(asabah.is_some());
+        let result = asabah.unwrap();
+        // Father should get all residue, not brother
+        assert_eq!(result[0].heir_type, HeirType::Father);
+    }
+
+    #[test]
+    fn test_son_priority_over_father() {
+        // Son has higher priority than father
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 1));
+        heirs.add_heir(Heir::new(HeirType::Father, 1));
+
+        let residue = Fraction::new(5, 6);
+
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+        assert!(asabah.is_some());
+        let result = asabah.unwrap();
+        // Son should get residue, not father
+        assert_eq!(result[0].heir_type, HeirType::Son);
+    }
+
+    #[test]
+    fn test_grandson_asabah() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Grandson, 1));
+
+        let residue = Fraction::new(1, 1);
+
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+        assert!(asabah.is_some());
+        let result = asabah.unwrap();
+        assert_eq!(result[0].heir_type, HeirType::Grandson);
+    }
+
+    #[test]
+    fn test_brothers_asabah() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::FullBrother, 2));
+
+        let residue = Fraction::new(1, 1);
+
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+        assert!(asabah.is_some());
+        let result = asabah.unwrap();
+        assert_eq!(result[0].heir_type, HeirType::FullBrother);
+        // Each brother gets half
+        assert_eq!(result[0].fraction_per_heir.to_fraction_string(), "1/2");
     }
 
     #[test]
@@ -270,5 +408,47 @@ mod tests {
         heirs.add_heir(Heir::new(HeirType::Son, 1));
 
         assert!(AsabahRules::has_asabah(&heirs));
+    }
+
+    #[test]
+    fn test_no_asabah_with_only_fixed_share_heirs() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Husband, 1));
+        heirs.add_heir(Heir::new(HeirType::Mother, 1));
+
+        let residue = Fraction::new(1, 6);
+
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+        // No asabah heirs present
+        assert!(asabah.is_none());
+    }
+
+    #[test]
+    fn test_zero_residue() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 1));
+
+        let residue = Fraction::zero();
+
+        let asabah = AsabahRules::calculate_asabah(&heirs, &residue);
+        // No residue to distribute
+        assert!(asabah.is_none());
+    }
+
+    #[test]
+    fn test_daughters_get_asabah_with_sons() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 1));
+        heirs.add_heir(Heir::new(HeirType::Daughter, 1));
+
+        assert!(AsabahRules::daughters_get_asabah(&heirs));
+    }
+
+    #[test]
+    fn test_daughters_no_asabah_without_sons() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Daughter, 1));
+
+        assert!(!AsabahRules::daughters_get_asabah(&heirs));
     }
 }

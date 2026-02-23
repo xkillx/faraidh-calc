@@ -14,10 +14,17 @@ interface HeirOption {
   imports: [FormsModule],
   template: `
     <div class="space-y-3">
-      <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Daftar Ahli Waris</p>
+        <span class="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
+          {{ selectedHeirTypesCount() }} jenis dipilih
+        </span>
+      </div>
+
+      <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
         @for (heir of heirOptions; track heir.type) {
           <div
-            class="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5"
+            class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5"
           >
             <div>
               <p class="text-sm font-medium text-slate-700">{{ heir.label }}</p>
@@ -30,23 +37,23 @@ interface HeirOption {
               (ngModelChange)="onCountChange(heir.type, $event)"
               min="0"
               max="50"
-              class="w-16 rounded border border-slate-300 px-2 py-1 text-center text-sm focus:border-primary-700 focus:outline-none"
+              class="w-20 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-center text-sm font-medium text-slate-700 focus:border-primary-700 focus:bg-white focus:outline-none"
             />
           </div>
         }
       </div>
 
       @if (validationError()) {
-        <div class="rounded-lg bg-red-50 p-2 text-xs text-error-500">
+        <div class="rounded-lg border border-error-500/20 bg-red-50 p-2 text-xs text-error-500">
           ✕ {{ validationError() }}
         </div>
       }
 
-      <div class="flex justify-between pt-1">
-        <p class="text-xs text-slate-500">Masukkan 0 jika tidak ada ahli waris.</p>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <p class="text-xs text-slate-500">Masukkan 0 jika tidak ada ahli waris pada kategori tersebut.</p>
         <button
           (click)="clearAll()"
-          class="text-xs font-medium text-slate-600 hover:text-slate-800 transition-colors"
+          class="rounded-md px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800"
         >
           Reset Ahli Waris
         </button>
@@ -117,6 +124,10 @@ export class HeirSelectorComponent {
       this.heirs[key as UiHeirType] = { count: 0 };
     }
     this.emitHeirs();
+  }
+
+  selectedHeirTypesCount(): number {
+    return Object.values(this.heirs).filter((heir) => heir.count > 0).length;
   }
 
   getSelectedHeirs(): Array<{ type: UiHeirType; count: number }> {
