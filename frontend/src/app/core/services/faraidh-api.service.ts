@@ -91,16 +91,24 @@ export class FaraidhApiService {
   /**
    * Calculate from UI data format (convenience method)
    */
-  calculateFromUi(estate: UiEstateData, heirs: UiHeirInput[]): Observable<CalculationResponse> {
+  calculateFromUi(estate: UiEstateData, data: { heirs?: UiHeirInput[], individual_heirs?: any[] }): Observable<CalculationResponse> {
+    // Support both legacy (heirs) and new (individual_heirs) formats
     const request: CalculationRequest = {
       estate_amount: formatAmount(estate.estate_amount),
       debt: formatAmount(estate.debt || 0),
       will_amount: formatAmount(estate.will_amount || 0),
-      heirs: heirs.map(h => ({
+    };
+
+    // Use individual_heirs if provided, otherwise fall back to legacy heirs format
+    if (data.individual_heirs && data.individual_heirs.length > 0) {
+      request.individual_heirs = data.individual_heirs;
+    } else if (data.heirs && data.heirs.length > 0) {
+      request.heirs = data.heirs.map(h => ({
         heir_type: mapUiHeirTypeToBackend(h.type) as any,
         count: h.count,
-      })),
-    };
+      }));
+    }
+
     return this.calculate(request);
   }
 

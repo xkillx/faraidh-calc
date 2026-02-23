@@ -1,10 +1,9 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use validator::Validate;
-use uuid::Uuid;
 
 use crate::domain::HeirType;
-use crate::models::{CalculationStatus, HeirType as ModelHeirType};
+use crate::models::HeirType as ModelHeirType;
 
 // Custom validation functions
 fn validate_positive_amount(amount: &str) -> Result<(), validator::ValidationError> {
@@ -49,14 +48,18 @@ pub struct CalculateRequest {
     #[serde(default = "default_zero")]
     pub will_amount: String,
 
-    /// List of heirs with their types and counts
-    #[validate(length(min = 1, message = "At least one heir is required"))]
+    /// List of heirs with their types and counts (legacy format)
+    #[serde(default)]
     pub heirs: Vec<HeirInput>,
+
+    /// List of individual heirs with names (new format)
+    #[serde(default)]
+    pub individual_heirs: Vec<IndividualHeirInput>,
 }
 
 fn default_zero() -> String { "0".to_string() }
 
-/// Input for a single heir type
+/// Input for a single heir type (legacy format)
 #[derive(Debug, Clone, Serialize, Deserialize, Validate)]
 pub struct HeirInput {
     /// Type of heir
@@ -66,6 +69,21 @@ pub struct HeirInput {
     /// Number of heirs of this type
     #[validate(range(min = 1, max = 100, message = "Heir count must be between 1 and 100"))]
     pub count: u32,
+}
+
+/// Input for an individual heir with name
+#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+pub struct IndividualHeirInput {
+    /// Type of heir
+    #[serde(deserialize_with = "deserialize_heir_type")]
+    pub heir_type: HeirType,
+
+    /// Optional name for this individual heir
+    #[validate(length(max = 255))]
+    pub name: Option<String>,
+
+    /// Birth order among siblings of same type (optional)
+    pub birth_order: Option<u32>,
 }
 
 /// Response for successful calculation
@@ -112,6 +130,12 @@ pub struct EstateBreakdown {
 /// Distribution result for a single heir
 #[derive(Debug, Serialize)]
 pub struct HeirDistribution {
+    /// Unique identifier for this individual heir
+    pub id: String,
+
+    /// Name of this individual heir (if provided)
+    pub name: Option<String>,
+
     /// Type of heir
     pub heir_type: HeirType,
 

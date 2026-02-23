@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::str::FromStr;
 
@@ -166,6 +166,16 @@ pub struct Heir {
     pub is_alive: bool,
 }
 
+/// Represents an individual heir with a unique identity
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IndividualHeir {
+    pub id: String,
+    pub heir_type: HeirType,
+    pub name: Option<String>,
+    pub is_alive: bool,
+    pub birth_order: Option<u32>,
+}
+
 impl Heir {
     pub fn new(heir_type: HeirType, count: u32) -> Self {
         Self {
@@ -197,6 +207,19 @@ impl HeirSet {
 
     pub fn add_heir(&mut self, heir: Heir) {
         self.heirs.push(heir);
+    }
+
+    /// Create a HeirSet from a list of individual heirs
+    /// Groups individuals by heir_type and counts them
+    pub fn from_individuals(individuals: Vec<IndividualHeir>) -> Self {
+        let mut grouped: HashMap<HeirType, u32> = HashMap::new();
+        for individual in individuals {
+            *grouped.entry(individual.heir_type).or_insert(0) += 1;
+        }
+        let heirs = grouped.into_iter()
+            .map(|(heir_type, count)| Heir::new(heir_type, count))
+            .collect();
+        Self { heirs }
     }
 
     /// Check if a specific heir type exists in the set

@@ -48,11 +48,18 @@ export interface HeirInput {
   count: number;
 }
 
+// NEW: Individual heir input with name
+export interface IndividualHeirInput {
+  heir_type: HeirType;
+  name?: string;
+  birth_order?: number;
+}
+
 export interface CalculationRequest {
   estate_amount: string;  // String in backend to preserve precision
   debt: string;
   will_amount: string;
-  heirs: HeirInput[];
+  individual_heirs?: IndividualHeirInput[];  // NEW
 }
 
 // Response DTOs - matching backend responses
@@ -63,6 +70,8 @@ export interface FractionDto {
 }
 
 export interface HeirDistribution {
+  id: string;           // NEW
+  name?: string;        // NEW
   heir_type: string;
   count: number;
   fraction: FractionDto;

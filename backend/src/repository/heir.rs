@@ -13,21 +13,39 @@ impl HeirRepository {
         Self { pool }
     }
 
-    /// Create a new heir from model
-    pub async fn create(&self, heir: Heir) -> Result<Heir> {
-        let id = heir.id.clone();
+    /// Create multiple heirs in a batch
+    pub async fn create_batch(&self, heirs: Vec<Heir>) -> Result<Vec<Heir>> {
+        for heir in &heirs {
+            sqlx::query(
+                "INSERT INTO heirs (id, calculation_id, heir_type, heir_name, is_alive, birth_order, metadata)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)"
+            )
+            .bind(&heir.id)
+            .bind(&heir.calculation_id)
+            .bind(&heir.heir_type)
+            .bind(&heir.heir_name)
+            .bind(heir.is_alive)
+            .bind(heir.birth_order)
+            .bind(&heir.metadata)
+            .execute(&self.pool)
+            .await
+            .map_err(FaraidhError::DatabaseConnection)?;
+        }
+        Ok(heirs)
+    }
 
+    /// Create a single heir from model
+    pub async fn create(&self, heir: Heir) -> Result<Heir> {
         sqlx::query(
-            r#"
-            INSERT INTO heirs (id, calculation_id, heir_type, count, is_alive, metadata)
-            VALUES (?, ?, ?, ?, ?, ?)
-            "#
+            "INSERT INTO heirs (id, calculation_id, heir_type, heir_name, is_alive, birth_order, metadata)
+             VALUES (?, ?, ?, ?, ?, ?, ?)"
         )
-        .bind(&id)
+        .bind(&heir.id)
         .bind(&heir.calculation_id)
         .bind(&heir.heir_type)
-        .bind(heir.count)
+        .bind(&heir.heir_name)
         .bind(heir.is_alive)
+        .bind(heir.birth_order)
         .bind(&heir.metadata)
         .execute(&self.pool)
         .await
@@ -41,8 +59,9 @@ impl HeirRepository {
         &self,
         calculation_id: String,
         heir_type: HeirType,
-        count: i32,
+        heir_name: Option<String>,
         is_alive: bool,
+        birth_order: Option<i32>,
     ) -> Result<Heir> {
         let id = Uuid::new_v4().to_string();
         let heir_type_str = heir_type.to_string();
@@ -50,15 +69,16 @@ impl HeirRepository {
         // Insert the heir
         sqlx::query(
             r#"
-            INSERT INTO heirs (id, calculation_id, heir_type, count, is_alive)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO heirs (id, calculation_id, heir_type, heir_name, is_alive, birth_order)
+            VALUES (?, ?, ?, ?, ?, ?)
             "#
         )
         .bind(&id)
         .bind(&calculation_id)
         .bind(&heir_type_str)
-        .bind(count)
+        .bind(&heir_name)
         .bind(is_alive)
+        .bind(birth_order)
         .execute(&self.pool)
         .await
         .map_err(FaraidhError::DatabaseConnection)?;

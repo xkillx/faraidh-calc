@@ -55,10 +55,22 @@ pub fn validate_calculation_request(request: &CalculateRequest) -> Result<()> {
 fn validate_heirs(request: &CalculateRequest) -> Result<()> {
     use crate::domain::HeirType;
 
-    // Check for mutually exclusive heir combinations
-    let heir_types: Vec<HeirType> = request.heirs.iter()
+    // Support both legacy (heirs) and new (individual_heirs) formats
+    let has_legacy = !request.heirs.is_empty();
+    let has_individual = !request.individual_heirs.is_empty();
+
+    // At least one format must be provided
+    if !has_legacy && !has_individual {
+        return Err(FaraidhError::invalid_input(
+            "At least one heir must be specified"
+        ));
+    }
+
+    // Collect heir types from both formats
+    let mut heir_types: Vec<HeirType> = request.heirs.iter()
         .map(|h| h.heir_type)
         .collect();
+    heir_types.extend(request.individual_heirs.iter().map(|h| h.heir_type));
 
     // Husband and wife are mutually exclusive
     let has_husband = heir_types.contains(&HeirType::Husband);
@@ -91,7 +103,10 @@ fn validate_heirs(request: &CalculateRequest) -> Result<()> {
     }
 
     // Validate total heir counts are reasonable
-    let total_heirs: u32 = request.heirs.iter().map(|h| h.count).sum();
+    let total_legacy: u32 = request.heirs.iter().map(|h| h.count).sum();
+    let total_individual = request.individual_heirs.len() as u32;
+    let total_heirs = total_legacy + total_individual;
+
     if total_heirs > 500 {
         return Err(FaraidhError::invalid_input(
             "Total number of heirs exceeds reasonable limit"

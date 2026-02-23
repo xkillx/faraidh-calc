@@ -69,7 +69,8 @@ function formatFraction(fraction: FractionDto): string {
             <table class="w-full min-w-[760px] border-collapse text-sm">
               <thead class="bg-slate-50 text-slate-600">
                 <tr>
-                  <th class="px-4 py-3 text-left font-semibold">Ahli Waris</th>
+                  <th class="px-4 py-3 text-left font-semibold">Nama</th>
+                  <th class="px-4 py-3 text-left font-semibold">Jenis</th>
                   <th class="px-4 py-3 text-left font-semibold">Fraksi</th>
                   <th class="px-4 py-3 text-left font-semibold">Persentase</th>
                   <th class="px-4 py-3 text-left font-semibold">Rupiah</th>
@@ -77,9 +78,12 @@ function formatFraction(fraction: FractionDto): string {
                 </tr>
               </thead>
               <tbody>
-                @for (item of distributions(); track item.heir_type + '-' + item.count) {
+                @for (item of distributions(); track item.id) {
                   <tr class="border-t border-slate-100 hover:bg-slate-50/60">
-                    <td class="px-4 py-3 font-medium text-slate-800">{{ formatHeirType(item.heir_type) }}</td>
+                    <td class="px-4 py-3 font-medium text-slate-800">
+                      {{ item.name || formatHeirType(item.heir_type) }}
+                    </td>
+                    <td class="px-4 py-3 text-slate-700">{{ formatHeirType(item.heir_type) }}</td>
                     <td class="px-4 py-3 font-mono text-slate-700">{{ formatFraction(item.fraction) }}</td>
                     <td class="px-4 py-3 text-slate-700">{{ item.percentage }}</td>
                     <td class="px-4 py-3 font-medium text-slate-800">{{ formatCurrency(item.amount) }}</td>
@@ -152,7 +156,7 @@ export class ResultTableComponent {
 
   chartItems(): Array<{ label: string; amount: string; color: string; percent: number }> {
     return this.distributions().map((item, index) => ({
-      label: formatHeirType(item.heir_type),
+      label: item.name || formatHeirType(item.heir_type),
       amount: formatCurrency(item.amount),
       color: this.colors[index % this.colors.length],
       percent: this.parsePercent(item.percentage),

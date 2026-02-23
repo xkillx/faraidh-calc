@@ -2,6 +2,7 @@ use axum::{
     extract::{Path, Query, State},
     Json,
 };
+use uuid::Uuid;
 
 use crate::api::dto::{
     CalculateRequest, CalculateResponse, CalculationsListResponse, CalculationDetailResponse,
@@ -11,10 +12,34 @@ use crate::api::dto::{
 use crate::api::state::AppState;
 use crate::api::validation::validate_calculation_request;
 use crate::api::{ApiResult, ApiError};
-use crate::domain::{Estate, Heir, HeirSet};
+use crate::domain::{Estate, Heir, HeirSet, IndividualHeir as DomainIndividualHeir};
 use crate::engine::FaraidhEngine;
 use crate::models::{CreateCalculation, UpdateCalculation, Heir as ModelHeir, HeirType as ModelHeirType};
 use crate::repository::{CalculationRepository, HeirRepository};
+
+/// Convert domain HeirType to database storage format (lowercase)
+fn domain_heir_type_to_db_string(heir_type: crate::domain::HeirType) -> String {
+    match heir_type {
+        crate::domain::HeirType::Husband => "husband".to_string(),
+        crate::domain::HeirType::Wife => "wife".to_string(),
+        crate::domain::HeirType::Father => "father".to_string(),
+        crate::domain::HeirType::Mother => "mother".to_string(),
+        crate::domain::HeirType::PaternalGrandfather => "grandfather".to_string(),
+        crate::domain::HeirType::PaternalGrandmother => "grandmother".to_string(),
+        crate::domain::HeirType::MaternalGrandmother => "grandmother".to_string(),
+        crate::domain::HeirType::Son => "son".to_string(),
+        crate::domain::HeirType::Daughter => "daughter".to_string(),
+        crate::domain::HeirType::Grandson => "grandson".to_string(),
+        crate::domain::HeirType::Granddaughter => "granddaughter".to_string(),
+        crate::domain::HeirType::FullBrother => "full_brother".to_string(),
+        crate::domain::HeirType::FullSister => "full_sister".to_string(),
+        crate::domain::HeirType::PaternalHalfBrother => "paternal_brother".to_string(),
+        crate::domain::HeirType::PaternalHalfSister => "paternal_sister".to_string(),
+        crate::domain::HeirType::MaternalBrother => "maternal_brother".to_string(),
+        crate::domain::HeirType::MaternalSister => "maternal_sister".to_string(),
+        crate::domain::HeirType::Unknown => "unknown".to_string(),
+    }
+}
 
 /// POST /api/v1/calculate - Calculate inheritance distribution
 pub async fn calculate(
@@ -31,10 +56,29 @@ pub async fn calculate(
         request.will_amount.clone(),
     ).map_err(|e| ApiError::BadRequest(format!("Invalid estate: {}", e)))?;
 
+    // Support both legacy (heirs) and new (individual_heirs) formats
     let mut heirs = HeirSet::new();
-    for heir_input in &request.heirs {
-        let heir = Heir::new(heir_input.heir_type, heir_input.count);
-        heirs.add_heir(heir);
+    let mut individual_heirs: Vec<DomainIndividualHeir> = Vec::new();
+
+    // If individual_heirs is provided, use it
+    if !request.individual_heirs.is_empty() {
+        for (idx, heir_input) in request.individual_heirs.iter().enumerate() {
+            let id = Uuid::new_v4().to_string();
+            individual_heirs.push(DomainIndividualHeir {
+                id: id.clone(),
+                heir_type: heir_input.heir_type,
+                name: heir_input.name.clone(),
+                is_alive: true,
+                birth_order: heir_input.birth_order.or(Some(idx as u32 + 1)),
+            });
+        }
+        heirs = HeirSet::from_individuals(individual_heirs.clone());
+    } else {
+        // Fall back to legacy format
+        for heir_input in &request.heirs {
+            let heir = Heir::new(heir_input.heir_type, heir_input.count);
+            heirs.add_heir(heir);
+        }
     }
 
     // Run calculation
@@ -54,14 +98,30 @@ pub async fn calculate(
 
     let saved_calc = calc_repo.create(create_calc).await?;
 
-    // Save heirs
-    for heir_input in &request.heirs {
-        let model_heir = ModelHeir::new(
-            saved_calc.id.clone(),
-            ModelHeirType::from(heir_input.heir_type),
-            heir_input.count as i32,
-        );
-        heir_repo.create(model_heir).await?;
+    // Save individual heirs if provided
+    if !individual_heirs.is_empty() {
+        let model_heirs: Vec<ModelHeir> = individual_heirs.into_iter()
+            .map(|ind| ModelHeir::new(
+                saved_calc.id.clone(),
+                ModelHeirType::from(ind.heir_type),
+                ind.name,
+                ind.birth_order.map(|bo| bo as i32),
+            ))
+            .collect();
+        heir_repo.create_batch(model_heirs).await?;
+    } else {
+        // Legacy format: create one row per count
+        for heir_input in &request.heirs {
+            for _ in 0..heir_input.count {
+                let model_heir = ModelHeir::new(
+                    saved_calc.id.clone(),
+                    ModelHeirType::from(heir_input.heir_type),
+                    None,
+                    None,
+                );
+                heir_repo.create(model_heir).await?;
+            }
+        }
     }
 
     // Update status to completed after successful calculation
@@ -71,7 +131,13 @@ pub async fn calculate(
     };
     let updated_calc = calc_repo.update(saved_calc.id.clone(), update_calc).await?;
 
-    // Convert result to response DTO
+    // Convert result to response DTO - expand individual rows
+    let heir_distributions = expand_to_individual_distributions(
+        result.heirs,
+        saved_calc.id.clone(),
+        &heir_repo,
+    ).await?;
+
     let response = CalculateResponse {
         id: updated_calc.id.clone(),
         estate: EstateBreakdown {
@@ -80,11 +146,7 @@ pub async fn calculate(
             will: result.estate.bequest,
             net: result.estate.net_amount,
         },
-        heirs: result
-            .heirs
-            .into_iter()
-            .map(|h| convert_heir_result(h))
-            .collect(),
+        heirs: heir_distributions,
         status: updated_calc.status,
         has_aul: result.has_aul,
         warnings: result.warnings,
@@ -92,6 +154,66 @@ pub async fn calculate(
     };
 
     Ok(Json(response))
+}
+
+/// Expand aggregated heir results into individual distributions
+async fn expand_to_individual_distributions(
+    aggregated_results: Vec<crate::engine::faraidh_engine::HeirResult>,
+    calculation_id: String,
+    heir_repo: &HeirRepository,
+) -> Result<Vec<HeirDistribution>, ApiError> {
+    let mut distributions = Vec::new();
+
+    // Fetch all individual heirs for this calculation
+    let model_heirs = heir_repo.find_by_calculation_id(calculation_id).await
+        .map_err(|e| ApiError::Internal(format!("Failed to fetch heirs: {}", e)))?;
+
+    // Group heirs by type for matching with aggregated results
+    let mut heirs_by_type: std::collections::HashMap<String, Vec<&ModelHeir>> = std::collections::HashMap::new();
+    for heir in &model_heirs {
+        heirs_by_type.entry(heir.heir_type.clone()).or_default().push(heir);
+    }
+
+    // For each aggregated result, create individual distributions
+    for agg_result in aggregated_results {
+        let heir_type_str = domain_heir_type_to_db_string(agg_result.heir_type);
+        let domain_type = agg_result.heir_type;
+
+        // Get matching individual heirs from database
+        if let Some(individuals) = heirs_by_type.get(&heir_type_str) {
+            let amount_per_heir = if agg_result.count > 0 {
+                // Divide total amount by number of heirs
+                let total_amount = agg_result.share.amount.parse::<f64>()
+                    .unwrap_or(0.0);
+                total_amount / agg_result.count as f64
+            } else {
+                0.0
+            };
+
+            for individual in individuals {
+                distributions.push(HeirDistribution {
+                    id: individual.id.clone(),
+                    name: individual.heir_name.clone(),
+                    heir_type: domain_type,
+                    count: 1, // Each row represents 1 individual
+                    fraction: FractionDto {
+                        numerator: agg_result.share.fraction.numerator().to_string(),
+                        denominator: agg_result.share.fraction.denominator().to_string(),
+                        display: agg_result.share.fraction.to_fraction_string(),
+                    },
+                    percentage: format!("{:.2}%",
+                        (agg_result.share.percentage.parse::<f64>().unwrap_or(0.0) / agg_result.count as f64)
+                    ),
+                    amount: format!("{:.2}", amount_per_heir),
+                    share_type: format!("{:?}", agg_result.share.share_type),
+                    explanation: agg_result.share.explanation.clone(),
+                    verse_reference: agg_result.share.verse_reference.clone(),
+                });
+            }
+        }
+    }
+
+    Ok(distributions)
 }
 
 /// GET /api/v1/calculations/:id - Get calculation by ID
@@ -103,7 +225,7 @@ pub async fn get_calculation(
     let calculation = calc_repo.find_by_id(id.clone()).await?;
 
     let heir_repo = HeirRepository::new(state.db.clone());
-    let model_heirs = heir_repo.find_by_calculation_id(id).await?;
+    let model_heirs = heir_repo.find_by_calculation_id(id.clone()).await?;
 
     // Re-run the calculation with the saved data
     let estate = Estate::new(
@@ -112,15 +234,24 @@ pub async fn get_calculation(
         calculation.will_amount.clone(),
     ).map_err(|e| ApiError::Internal(format!("Invalid estate data: {}", e)))?;
 
-    let mut heirs = HeirSet::new();
-    for model_heir in model_heirs {
+    // Convert individual heirs to HeirSet for calculation
+    let mut individual_heirs: Vec<DomainIndividualHeir> = Vec::new();
+    let mut type_counts: std::collections::HashMap<crate::domain::HeirType, u32> = std::collections::HashMap::new();
+
+    for model_heir in &model_heirs {
         let heir_type = model_heir.heir_type.parse::<crate::domain::HeirType>()
             .map_err(|_| ApiError::Internal(format!("Invalid heir type in database: {}", model_heir.heir_type)))?;
-        let count: u32 = model_heir.count.try_into()
-            .map_err(|_| ApiError::Internal(format!("Invalid heir count: {}", model_heir.count)))?;
-        let heir = Heir::new(heir_type, count);
-        heirs.add_heir(heir);
+        *type_counts.entry(heir_type).or_insert(0) += 1;
+        individual_heirs.push(DomainIndividualHeir {
+            id: model_heir.id.clone(),
+            heir_type,
+            name: model_heir.heir_name.clone(),
+            is_alive: model_heir.is_alive,
+            birth_order: model_heir.birth_order.map(|bo| bo as u32),
+        });
     }
+
+    let heirs = HeirSet::from_individuals(individual_heirs.clone());
 
     let result = FaraidhEngine::calculate_inheritance(estate, heirs)
         .map_err(|e| ApiError::Internal(format!("Calculation failed: {}", e)))?;
@@ -132,11 +263,8 @@ pub async fn get_calculation(
         net: result.estate.net_amount,
     };
 
-    let heir_distributions: Vec<HeirDistribution> = result
-        .heirs
-        .into_iter()
-        .map(|h| convert_heir_result(h))
-        .collect();
+    // Expand to individual distributions
+    let heir_distributions = expand_to_individual_distributions(result.heirs, id, &heir_repo).await?;
 
     let response = CalculationDetailResponse {
         id: calculation.id,
@@ -221,33 +349,12 @@ pub async fn health_check(State(state): State<AppState>) -> ApiResult<Json<Healt
     Ok(Json(response))
 }
 
-/// Convert engine HeirResult to API HeirDistribution
-fn convert_heir_result(heir_result: crate::engine::faraidh_engine::HeirResult) -> HeirDistribution {
-    let fraction = &heir_result.share.fraction;
-
-    HeirDistribution {
-        heir_type: heir_result.heir_type,
-        count: heir_result.count,
-        fraction: FractionDto {
-            numerator: fraction.numerator().to_string(),
-            denominator: fraction.denominator().to_string(),
-            display: fraction.to_fraction_string(),
-        },
-        percentage: heir_result.share.percentage.clone(),
-        amount: heir_result.share.amount.clone(),
-        share_type: format!("{:?}", heir_result.share.share_type),
-        explanation: heir_result.share.explanation.clone(),
-        verse_reference: heir_result.share.verse_reference.clone(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn test_convert_heir_result() {
-        // This would require setting up a proper HeirResult
-        // For now, we'll skip actual tests
+    fn test_handler_compiles() {
+        // Basic compilation test
     }
 }

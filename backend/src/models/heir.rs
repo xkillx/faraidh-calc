@@ -8,8 +8,9 @@ pub struct Heir {
     pub id: String,
     pub calculation_id: String,
     pub heir_type: String,  // Stored as VARCHAR in database
-    pub count: i32,
+    pub heir_name: Option<String>,  // NEW: Individual name
     pub is_alive: bool,
+    pub birth_order: Option<i32>,   // NEW: Birth order among siblings
     pub metadata: Option<serde_json::Value>,
     pub created_at: DateTime<Utc>,
 }
@@ -40,22 +41,22 @@ impl std::str::FromStr for HeirType {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
-            "Husband" => Ok(HeirType::Husband),
-            "Wife" => Ok(HeirType::Wife),
-            "Father" => Ok(HeirType::Father),
-            "Mother" => Ok(HeirType::Mother),
-            "Grandfather" => Ok(HeirType::Grandfather),
-            "Grandmother" => Ok(HeirType::Grandmother),
-            "Son" => Ok(HeirType::Son),
-            "Daughter" => Ok(HeirType::Daughter),
-            "Grandson" => Ok(HeirType::Grandson),
-            "Granddaughter" => Ok(HeirType::Granddaughter),
-            "FullBrother" => Ok(HeirType::FullBrother),
-            "FullSister" => Ok(HeirType::FullSister),
-            "PaternalBrother" => Ok(HeirType::PaternalBrother),
-            "PaternalSister" => Ok(HeirType::PaternalSister),
-            "MaternalBrother" => Ok(HeirType::MaternalBrother),
-            "MaternalSister" => Ok(HeirType::MaternalSister),
+            "husband" => Ok(HeirType::Husband),
+            "wife" => Ok(HeirType::Wife),
+            "father" => Ok(HeirType::Father),
+            "mother" => Ok(HeirType::Mother),
+            "grandfather" => Ok(HeirType::Grandfather),
+            "grandmother" => Ok(HeirType::Grandmother),
+            "son" => Ok(HeirType::Son),
+            "daughter" => Ok(HeirType::Daughter),
+            "grandson" => Ok(HeirType::Grandson),
+            "granddaughter" => Ok(HeirType::Granddaughter),
+            "full_brother" => Ok(HeirType::FullBrother),
+            "full_sister" => Ok(HeirType::FullSister),
+            "paternal_brother" => Ok(HeirType::PaternalBrother),
+            "paternal_sister" => Ok(HeirType::PaternalSister),
+            "maternal_brother" => Ok(HeirType::MaternalBrother),
+            "maternal_sister" => Ok(HeirType::MaternalSister),
             _ => Err(format!("Unknown heir type: {}", s)),
         }
     }
@@ -64,22 +65,22 @@ impl std::str::FromStr for HeirType {
 impl std::fmt::Display for HeirType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            HeirType::Husband => write!(f, "Husband"),
-            HeirType::Wife => write!(f, "Wife"),
-            HeirType::Father => write!(f, "Father"),
-            HeirType::Mother => write!(f, "Mother"),
-            HeirType::Grandfather => write!(f, "Grandfather"),
-            HeirType::Grandmother => write!(f, "Grandmother"),
-            HeirType::Son => write!(f, "Son"),
-            HeirType::Daughter => write!(f, "Daughter"),
-            HeirType::Grandson => write!(f, "Grandson"),
-            HeirType::Granddaughter => write!(f, "Granddaughter"),
-            HeirType::FullBrother => write!(f, "FullBrother"),
-            HeirType::FullSister => write!(f, "FullSister"),
-            HeirType::PaternalBrother => write!(f, "PaternalBrother"),
-            HeirType::PaternalSister => write!(f, "PaternalSister"),
-            HeirType::MaternalBrother => write!(f, "MaternalBrother"),
-            HeirType::MaternalSister => write!(f, "MaternalSister"),
+            HeirType::Husband => write!(f, "husband"),
+            HeirType::Wife => write!(f, "wife"),
+            HeirType::Father => write!(f, "father"),
+            HeirType::Mother => write!(f, "mother"),
+            HeirType::Grandfather => write!(f, "grandfather"),
+            HeirType::Grandmother => write!(f, "grandmother"),
+            HeirType::Son => write!(f, "son"),
+            HeirType::Daughter => write!(f, "daughter"),
+            HeirType::Grandson => write!(f, "grandson"),
+            HeirType::Granddaughter => write!(f, "granddaughter"),
+            HeirType::FullBrother => write!(f, "full_brother"),
+            HeirType::FullSister => write!(f, "full_sister"),
+            HeirType::PaternalBrother => write!(f, "paternal_brother"),
+            HeirType::PaternalSister => write!(f, "paternal_sister"),
+            HeirType::MaternalBrother => write!(f, "maternal_brother"),
+            HeirType::MaternalSister => write!(f, "maternal_sister"),
         }
     }
 }
@@ -88,19 +89,21 @@ impl std::fmt::Display for HeirType {
 pub struct CreateHeir {
     pub calculation_id: String,
     pub heir_type: HeirType,
-    pub count: i32,
+    pub heir_name: Option<String>,  // NEW
     pub is_alive: bool,
+    pub birth_order: Option<i32>,   // NEW
     pub metadata: Option<serde_json::Value>,
 }
 
 impl Heir {
-    pub fn new(calculation_id: String, heir_type: HeirType, count: i32) -> Self {
+    pub fn new(calculation_id: String, heir_type: HeirType, heir_name: Option<String>, birth_order: Option<i32>) -> Self {
         Self {
             id: Uuid::new_v4().to_string(),
             calculation_id,
             heir_type: heir_type.to_string(),
-            count,
+            heir_name,
             is_alive: true,
+            birth_order,
             metadata: None,
             created_at: Utc::now(),
         }

@@ -8,6 +8,11 @@ interface HeirOption {
   description: string;
 }
 
+interface HeirConfig {
+  count: number;
+  names: string[];
+}
+
 @Component({
   selector: 'app-heir-selector',
   standalone: true,
@@ -23,22 +28,38 @@ interface HeirOption {
 
       <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
         @for (heir of heirOptions; track heir.type) {
-          <div
-            class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5"
-          >
-            <div>
-              <p class="text-sm font-medium text-slate-700">{{ heir.label }}</p>
-              <p class="text-xs text-slate-400">{{ heir.description }}</p>
+          <div class="rounded-lg border border-slate-200 bg-white">
+            <div class="flex items-center justify-between px-3 py-2.5">
+              <div>
+                <p class="text-sm font-medium text-slate-700">{{ heir.label }}</p>
+                <p class="text-xs text-slate-400">{{ heir.description }}</p>
+              </div>
+
+              <input
+                type="number"
+                [(ngModel)]="heirs[heir.type].count"
+                (ngModelChange)="onCountChange(heir.type, $event)"
+                min="0"
+                max="50"
+                class="w-20 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-center text-sm font-medium text-slate-700 focus:border-primary-700 focus:bg-white focus:outline-none"
+              />
             </div>
 
-            <input
-              type="number"
-              [(ngModel)]="heirs[heir.type].count"
-              (ngModelChange)="onCountChange(heir.type, $event)"
-              min="0"
-              max="50"
-              class="w-20 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-center text-sm font-medium text-slate-700 focus:border-primary-700 focus:bg-white focus:outline-none"
-            />
+            @if (heirs[heir.type].count > 1) {
+              <div class="border-t border-slate-100 bg-slate-50 px-3 py-2">
+                <p class="mb-2 text-xs font-medium text-slate-600">Nama Ahli Waris ({{ heir.label }}):</p>
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  @for (i of getCountArray(heirs[heir.type].count); track i) {
+                    <input
+                      type="text"
+                      [(ngModel)]="heirs[heir.type].names[i]"
+                      placeholder="{{ heir.label }} {{ i + 1 }}"
+                      class="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:border-primary-700 focus:outline-none"
+                    />
+                  }
+                </div>
+              </div>
+            }
           </div>
         }
       </div>
@@ -77,17 +98,17 @@ export class HeirSelectorComponent {
     { type: 'maternal_half_sibling', label: 'Saudara Seibu', description: 'Satu ibu' },
   ];
 
-  heirs: Record<UiHeirType, { count: number }> = {
-    husband: { count: 0 },
-    wife: { count: 0 },
-    son: { count: 0 },
-    daughter: { count: 0 },
-    father: { count: 0 },
-    mother: { count: 0 },
-    paternal_grandfather: { count: 0 },
-    full_sister: { count: 0 },
-    paternal_half_sister: { count: 0 },
-    maternal_half_sibling: { count: 0 },
+  heirs: Record<UiHeirType, HeirConfig> = {
+    husband: { count: 0, names: [] },
+    wife: { count: 0, names: [] },
+    son: { count: 0, names: [] },
+    daughter: { count: 0, names: [] },
+    father: { count: 0, names: [] },
+    mother: { count: 0, names: [] },
+    paternal_grandfather: { count: 0, names: [] },
+    full_sister: { count: 0, names: [] },
+    paternal_half_sister: { count: 0, names: [] },
+    maternal_half_sibling: { count: 0, names: [] },
   };
 
   validationError(): string {
@@ -100,6 +121,14 @@ export class HeirSelectorComponent {
     for (const [_, heir] of enabledHeirs) {
       if (heir.count < 1) {
         return 'Jumlah ahli waris tidak valid';
+      }
+
+      // Validate names are provided when count > 1
+      if (heir.count > 1) {
+        const missingNames = heir.names.some((name, idx) => idx < heir.count && !name?.trim());
+        if (missingNames) {
+          return `Nama ahli waris harus diisi ketika jumlah lebih dari 1`;
+        }
       }
     }
 
@@ -114,14 +143,18 @@ export class HeirSelectorComponent {
   emitHeirs(): void {
     const selectedHeirs = Object.entries(this.heirs)
       .filter(([_, h]) => h.count > 0)
-      .map(([type, h]) => ({ type: type as UiHeirType, count: h.count }));
+      .map(([type, h]) => ({
+        type: type as UiHeirType,
+        count: h.count,
+        names: h.names.slice(0, h.count) // Only include names up to count
+      }));
 
     this.heirsChange.emit(selectedHeirs);
   }
 
   clearAll(): void {
     for (const key of Object.keys(this.heirs)) {
-      this.heirs[key as UiHeirType] = { count: 0 };
+      this.heirs[key as UiHeirType] = { count: 0, names: [] };
     }
     this.emitHeirs();
   }
@@ -130,13 +163,22 @@ export class HeirSelectorComponent {
     return Object.values(this.heirs).filter((heir) => heir.count > 0).length;
   }
 
-  getSelectedHeirs(): Array<{ type: UiHeirType; count: number }> {
+  getSelectedHeirs(): Array<{ type: UiHeirType; count: number; names: string[] }> {
     return Object.entries(this.heirs)
       .filter(([_, h]) => h.count > 0)
-      .map(([type, h]) => ({ type: type as UiHeirType, count: h.count }));
+      .map(([type, h]) => ({
+        type: type as UiHeirType,
+        count: h.count,
+        names: h.names.slice(0, h.count)
+      }));
   }
 
   isValid(): boolean {
     return this.validationError() === '';
+  }
+
+  // Helper to create an array of indices for *ngFor
+  getCountArray(count: number): number[] {
+    return Array.from({ length: count }, (_, i) => i);
   }
 }

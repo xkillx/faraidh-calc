@@ -10,7 +10,7 @@ import { HeirSelectorComponent } from '../heir-selector';
 import { ResultTableComponent } from '../result-table';
 import { ExplanationPanelComponent } from '../explanation-panel';
 
-type UiHeirInput = { type: string; count: number };
+type UiHeirInput = { type: string; count: number; names?: string[] };
 
 @Component({
   selector: 'app-calculator-page',
@@ -259,13 +259,16 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
 
     this.isCalculating = true;
 
+    // Convert UI heirs to individual heir format
+    const individualHeirs = this.convertToIndividualHeirs(this.selectedHeirs);
+
     this.stateService.calculate(
       {
         estate_amount: this.estateData.estate_amount,
         debt: this.estateData.debt || 0,
         will_amount: this.estateData.will_amount || 0,
       },
-      this.selectedHeirs as any
+      { individual_heirs: individualHeirs }
     ).subscribe({
       next: () => {
         this.isCalculating = false;
@@ -276,6 +279,43 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
         this.toastService.error(err.message || 'Perhitungan gagal. Silakan coba lagi.');
       },
     });
+  }
+
+  /**
+   * Convert UI heir format to individual heir API format
+   * Expands counts into individual entries with names
+   */
+  private convertToIndividualHeirs(uiHeirs: UiHeirInput[]): any[] {
+    const individualHeirs: any[] = [];
+    for (const uiHeir of uiHeirs) {
+      for (let i = 0; i < uiHeir.count; i++) {
+        individualHeirs.push({
+          heir_type: this.mapUiHeirTypeToApiType(uiHeir.type),
+          name: uiHeir.names && uiHeir.names[i] ? uiHeir.names[i] : undefined,
+          birth_order: i + 1,
+        });
+      }
+    }
+    return individualHeirs;
+  }
+
+  /**
+   * Map UI heir type to API heir type
+   */
+  private mapUiHeirTypeToApiType(uiType: string): string {
+    const typeMap: Record<string, string> = {
+      'husband': 'Husband',
+      'wife': 'Wife',
+      'son': 'Son',
+      'daughter': 'Daughter',
+      'father': 'Father',
+      'mother': 'Mother',
+      'paternal_grandfather': 'PaternalGrandfather',
+      'full_sister': 'FullSister',
+      'paternal_half_sister': 'PaternalHalfSister',
+      'maternal_half_sibling': 'MaternalBrother', // Default to brother for mixed
+    };
+    return typeMap[uiType] || uiType;
   }
 
   reset(): void {
