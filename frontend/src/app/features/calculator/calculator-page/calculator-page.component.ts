@@ -29,43 +29,79 @@ type UiHeirInput = { type: string; count: number };
   ],
   template: `
     <div class="space-y-6">
-      <div>
-        <h1 class="text-3xl font-semibold text-slate-800">Dashboard</h1>
-        <p class="mt-1 text-sm text-slate-500">Perhitungan warisan Islam berbasis kaidah faraidh.</p>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Dashboard</p>
+            <h1 class="mt-1 text-3xl font-semibold text-slate-800">Kalkulator Faraidh</h1>
+            <p class="mt-1 text-sm text-slate-500">Hitung pembagian warisan Islam secara sistematis, transparan, dan sesuai kaidah fiqih.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs sm:min-w-[340px]">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <p class="font-semibold text-slate-700">Input Harta</p>
+              <p class="mt-0.5 text-slate-500">Langkah 1</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <p class="font-semibold text-slate-700">Pilih Ahli Waris</p>
+              <p class="mt-0.5 text-slate-500">Langkah 2</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <p class="font-semibold text-slate-700">Lihat Hasil</p>
+              <p class="mt-0.5 text-slate-500">Langkah 3</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="grid gap-6 xl:grid-cols-12">
-        <div class="xl:col-span-6">
-          <app-card title="Masukkan Data" subtitle="Input harta, hutang, wasiat, dan komposisi ahli waris" customClass="p-5">
+        <div class="xl:col-span-7">
+          <app-card title="Masukkan Data" subtitle="Isi nilai harta, hutang, wasiat, dan komposisi ahli waris untuk memulai kalkulasi" customClass="p-6">
             <app-estate-form
               (valueChanges)="onEstateChange($event)"
               (formValid)="onFormValidityChange($event)"
             />
 
-            <div class="mt-4 border-t border-slate-200 pt-4">
+            <div class="mt-5 border-t border-slate-200 pt-5">
               <h3 class="mb-3 text-sm font-semibold text-slate-700">Ahli Waris</h3>
               <app-heir-selector (heirsChange)="onHeirsChange($event)" />
             </div>
 
-            <div class="mt-5 flex gap-3">
+            <div class="mt-6 flex flex-wrap gap-3">
               <app-button
                 variant="primary"
                 (click)="calculate()"
                 [disabled]="!canCalculate()"
                 [loading]="isCalculating"
-                class="flex-1"
+                class="min-w-[180px] flex-1"
               >
                 Hitung Pembagian
               </app-button>
-              <app-button variant="secondary" (click)="reset()" class="flex-1">
+              <app-button variant="secondary" (click)="reset()" class="min-w-[140px] flex-1">
                 Reset
               </app-button>
             </div>
           </app-card>
         </div>
 
-        <div class="xl:col-span-6">
-          <app-card title="Aturan Faraidh" subtitle="Modul hukum yang dipakai dalam mesin perhitungan" customClass="p-5">
+        <div class="space-y-6 xl:col-span-5">
+          <app-card title="Alur Penggunaan" subtitle="Panduan singkat agar hasil perhitungan lebih akurat" customClass="p-6">
+            <ol class="space-y-3 text-sm text-slate-600">
+              <li class="flex items-start gap-3">
+                <span class="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">1</span>
+                <p>Masukkan total harta, hutang, dan wasiat sesuai data yang sudah diverifikasi.</p>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">2</span>
+                <p>Pilih seluruh ahli waris yang berhak agar aturan hijab dan asabah diterapkan tepat.</p>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">3</span>
+                <p>Jalankan kalkulasi lalu tinjau tabel distribusi dan penjelasan fiqih sebelum dibagikan.</p>
+              </li>
+            </ol>
+          </app-card>
+
+          <app-card title="Aturan Faraidh" subtitle="Modul hukum yang dipakai dalam mesin perhitungan" customClass="p-6">
             <div class="grid grid-cols-2 gap-3 text-sm">
               <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <p class="font-semibold text-slate-800">Ashabul Furudh</p>
@@ -85,7 +121,7 @@ type UiHeirInput = { type: string; count: number };
               </div>
             </div>
 
-            <div class="mt-4 rounded-lg border border-primary-100 bg-primary-50 p-3 text-sm text-primary-700">
+            <div class="mt-4 rounded-xl border border-primary-100 bg-primary-50 p-3 text-sm leading-relaxed text-primary-700">
               Penjelasan ayat dan kaidah fiqih ditampilkan pada hasil untuk menjaga transparansi hukum.
             </div>
           </app-card>
@@ -127,12 +163,12 @@ type UiHeirInput = { type: string; count: number };
             </app-card>
           } @else {
             <app-card customClass="p-6">
-              <p class="text-sm text-slate-500">Belum ada hasil pembagian. Silakan isi data lalu jalankan kalkulasi.</p>
+              <p class="text-sm text-slate-500">Belum ada hasil pembagian. Lengkapi data lalu klik tombol hitung untuk menampilkan distribusi warisan.</p>
             </app-card>
           }
         }
 
-        <div class="flex items-center justify-end gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2">
           <app-button variant="secondary" (click)="onExport('json')" [disabled]="!(currentCalculation$ | async)">Bagikan JSON</app-button>
           <app-button variant="primary" (click)="onPrint()" [disabled]="!(currentCalculation$ | async)">Bagikan Hasil</app-button>
         </div>

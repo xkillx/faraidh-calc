@@ -9,7 +9,7 @@ import { ToastContainerComponent } from '../../shared/components';
   imports: [RouterOutlet, SidebarComponent, ToastContainerComponent],
   template: `
     <div class="min-h-screen bg-slate-100/80">
-      <div class="mx-auto flex max-w-[1440px] gap-6 px-5 py-8 lg:px-8">
+      <div class="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-5 lg:flex-row lg:px-8 lg:py-8">
         <app-sidebar />
         <main class="min-w-0 flex-1">
           <router-outlet />
