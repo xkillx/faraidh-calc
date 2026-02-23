@@ -9,7 +9,7 @@ import { CardComponent } from '../../shared/components';
     <div class="mx-auto max-w-6xl space-y-6">
       <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Tentang</p>
-        <h1 class="mt-1 text-3xl font-semibold text-slate-800">About FaraidhCalc</h1>
+        <h1 class="mt-1 text-3xl font-semibold text-slate-800">Tentang FaraidhCalc</h1>
         <p class="mt-2 max-w-3xl text-sm text-slate-500">
           Platform perhitungan waris Islam berbasis kaidah faraidh untuk membantu proses analisis secara cepat,
           terstruktur, dan dapat ditinjau.
@@ -19,42 +19,42 @@ import { CardComponent } from '../../shared/components';
       <app-card customClass="p-6 sm:p-7">
         <div class="space-y-7">
           <section>
-            <h2 class="text-2xl font-semibold text-slate-800">Islamic Inheritance Calculator</h2>
+            <h2 class="text-2xl font-semibold text-slate-800">Kalkulator Waris Islam</h2>
             <p class="mt-3 max-w-4xl leading-relaxed text-slate-600">
-              FaraidhCalc is a tool for calculating Islamic inheritance (faraidh) according to Sharia law based on the
-              Quran and Sunnah.
+              FaraidhCalc adalah alat untuk menghitung waris Islam (faraidh) sesuai hukum syariah berdasarkan Al-Qur'an
+              dan Sunnah.
             </p>
           </section>
 
           <section class="grid gap-4 lg:grid-cols-2">
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 class="text-base font-semibold text-slate-800">Features</h3>
+              <h3 class="text-base font-semibold text-slate-800">Fitur</h3>
               <ul class="mt-3 space-y-2 text-sm text-slate-600">
                 <li class="flex items-start gap-2">
                   <span class="mt-1 inline-block size-1.5 rounded-full bg-primary-700"></span>
-                  <span>Accurate calculation based on Quranic verses</span>
+                  <span>Perhitungan akurat berdasarkan ayat-ayat Al-Qur'an</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <span class="mt-1 inline-block size-1.5 rounded-full bg-primary-700"></span>
-                  <span>Support for all primary heir types</span>
+                  <span>Mendukung semua jenis ahli waris utama</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <span class="mt-1 inline-block size-1.5 rounded-full bg-primary-700"></span>
-                  <span>Fraction-based calculations (no floating-point errors)</span>
+                  <span>Perhitungan berbasis fraksi (tanpa galat floating-point)</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <span class="mt-1 inline-block size-1.5 rounded-full bg-primary-700"></span>
-                  <span>Fiqh explanations for each distribution</span>
+                  <span>Penjelasan fikih untuk setiap pembagian</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <span class="mt-1 inline-block size-1.5 rounded-full bg-primary-700"></span>
-                  <span>Quranic verse references</span>
+                  <span>Rujukan ayat Al-Qur'an</span>
                 </li>
               </ul>
             </div>
 
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 class="text-base font-semibold text-slate-800">Technical Stack</h3>
+              <h3 class="text-base font-semibold text-slate-800">Tumpukan Teknologi</h3>
               <ul class="mt-3 space-y-2 text-sm text-slate-600">
                 <li class="flex items-start gap-2">
                   <span class="mt-1 inline-block size-1.5 rounded-full bg-primary-700"></span>
@@ -73,16 +73,12 @@ import { CardComponent } from '../../shared/components';
           </section>
 
           <section class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <h3 class="text-base font-semibold text-amber-800">Disclaimer</h3>
+            <h3 class="text-base font-semibold text-amber-800">Penafian</h3>
             <p class="mt-2 text-sm leading-relaxed text-amber-700">
-              This tool is for educational and informational purposes only. For legal matters, please consult with a
-              qualified Islamic scholar or legal professional.
+              Alat ini hanya untuk tujuan edukasi dan informasi. Untuk urusan hukum, silakan konsultasi dengan ulama
+              atau profesional hukum yang kompeten.
             </p>
           </section>
-
-          <div class="border-t border-slate-200 pt-5 text-xs text-slate-500">
-            <p>Day 5 Implementation — Angular UI</p>
-          </div>
         </div>
       </app-card>
     </div>

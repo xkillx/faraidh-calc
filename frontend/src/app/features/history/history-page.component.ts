@@ -22,7 +22,7 @@ interface HistoryState {
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Riwayat</p>
-            <h1 class="mt-1 text-3xl font-semibold text-slate-800">Calculation History</h1>
+            <h1 class="mt-1 text-3xl font-semibold text-slate-800">Riwayat Perhitungan</h1>
             <p class="mt-1 text-sm text-slate-500">Lihat, tinjau ulang, dan kelola perhitungan waris yang sudah pernah dibuat.</p>
           </div>
           <button
@@ -31,7 +31,7 @@ interface HistoryState {
             class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span>↻</span>
-            <span>Refresh</span>
+            <span>Muat Ulang</span>
           </button>
         </div>
       </div>
@@ -54,7 +54,7 @@ interface HistoryState {
 
         @if (state.isLoading && state.history.length === 0) {
           <app-card customClass="p-8">
-            <app-loading message="Loading calculation history..." />
+            <app-loading message="Memuat riwayat perhitungan..." />
           </app-card>
         } @else if (state.history.length === 0) {
           <app-card customClass="p-8">
@@ -65,7 +65,7 @@ interface HistoryState {
                 (click)="goToCalculator()"
                 class="mt-5 inline-flex items-center justify-center rounded-xl bg-primary-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
               >
-                Start New Calculation
+                Mulai Perhitungan Baru
               </button>
             </div>
           </app-card>
@@ -100,12 +100,12 @@ interface HistoryState {
                     (click)="viewCalculation(item.id)"
                     class="flex-1 rounded-lg bg-primary-800 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
                   >
-                    View
+                    Lihat
                   </button>
                   <button
                     (click)="exportCalculation(item.id)"
                     class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
-                    title="Export as JSON"
+                    title="Ekspor sebagai JSON"
                   >
                     JSON
                   </button>
@@ -113,9 +113,9 @@ interface HistoryState {
                     (click)="deleteCalculation(item.id)"
                     [disabled]="isDeleting(item.id)"
                     class="rounded-lg border border-error-500/40 px-3 py-2 text-xs font-semibold text-error-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    title="Delete"
+                    title="Hapus"
                   >
-                    Delete
+                    Hapus
                   </button>
                 </div>
               </article>
@@ -129,17 +129,17 @@ interface HistoryState {
                 [disabled]="state.pagination.page === 1"
                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Previous
+                Sebelumnya
               </button>
               <span class="text-sm font-medium text-slate-600">
-                Page {{ state.pagination.page }} of {{ state.pagination.totalPages }}
+                Halaman {{ state.pagination.page }} dari {{ state.pagination.totalPages }}
               </span>
               <button
                 (click)="goToPage(state.pagination.page + 1, state.pagination.totalPages)"
                 [disabled]="state.pagination.page === state.pagination.totalPages"
                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Next
+                Berikutnya
               </button>
             </div>
           }
@@ -210,7 +210,7 @@ export class HistoryPageComponent implements OnInit {
   }
 
   deleteCalculation(id: string): void {
-    if (!confirm('Are you sure you want to delete this calculation?')) {
+    if (!confirm('Apakah Anda yakin ingin menghapus perhitungan ini?')) {
       return;
     }
 

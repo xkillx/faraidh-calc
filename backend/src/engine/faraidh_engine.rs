@@ -28,7 +28,10 @@ impl CalculationResult {
     pub fn total_distributed(&self) -> i64 {
         self.heirs
             .iter()
-            .map(|h| h.share.amount.parse::<i64>().unwrap_or(0))
+            .map(|h| {
+                let amount = h.share.amount.parse::<i64>().unwrap_or(0);
+                amount * h.count as i64
+            })
             .sum()
     }
 

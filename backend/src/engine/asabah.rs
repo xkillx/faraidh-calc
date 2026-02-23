@@ -125,12 +125,17 @@ impl AsabahRules {
         // Each son gets 2 shares, each daughter gets 1 share
         // Total parts = (son_count * 2) + daughter_count
         let total_parts = (son_count * 2) + daughter_count;
-        let daughter_share = residue.div(&Fraction::new(total_parts, 1));
+
+        // Calculate total fraction for ALL daughters combined
+        let total_daughter_fraction = residue.mul(&Fraction::new(daughter_count, total_parts));
+
+        // Calculate per-daughter share
+        let fraction_per_heir = total_daughter_fraction.div(&Fraction::new(daughter_count, 1));
 
         Some(AsabahShare {
             heir_type: HeirType::Daughter,
-            fraction_per_heir: daughter_share,
-            total_fraction: residue.mul(&Fraction::new(daughter_count, total_parts)),
+            fraction_per_heir,
+            total_fraction: total_daughter_fraction,
             count: daughter_count as u32,
             explanation: format!(
                 "Anak perempuan ({}) mendapat asabah, bagian 1/2 dari anak laki-laki",
@@ -148,20 +153,24 @@ impl AsabahRules {
         let son_count = heirs.get_count(HeirType::Son) as i64;
         let daughter_count = heirs.get_count(HeirType::Daughter) as i64;
 
-        let total_parts = if daughter_count > 0 {
-            // Each son gets 2 shares, each daughter gets 1 share
-            (son_count * 2) + daughter_count
+        // Calculate total fraction for ALL sons combined and per-son share
+        let (fraction_per_heir, total_son_fraction) = if daughter_count > 0 {
+            // With daughters: each son gets 2 shares, each daughter gets 1 share
+            let total_parts = (son_count * 2) + daughter_count;
+            let total_son_fraction = residue.mul(&Fraction::new(son_count * 2, total_parts));
+            let fraction_per_heir = total_son_fraction.div(&Fraction::new(son_count, 1));
+            (fraction_per_heir, total_son_fraction)
         } else {
-            // Only sons
-            son_count
+            // Only sons: split residue equally among them
+            let fraction_per_heir = residue.div(&Fraction::new(son_count, 1));
+            let total_son_fraction = residue.clone();
+            (fraction_per_heir, total_son_fraction)
         };
-
-        let son_share = residue.mul(&Fraction::new(2, total_parts));
 
         Some(AsabahShare {
             heir_type: HeirType::Son,
-            fraction_per_heir: son_share.div(&Fraction::new(son_count, 1)),
-            total_fraction: residue.mul(&Fraction::new(son_count * 2, total_parts)),
+            fraction_per_heir,
+            total_fraction: total_son_fraction,
             count: son_count as u32,
             explanation: format!(
                 "Anak laki-laki ({}) mendapat asabah, bagian 2x anak perempuan (QS. An-Nisa: 11)",
@@ -450,5 +459,99 @@ mod tests {
         heirs.add_heir(Heir::new(HeirType::Daughter, 1));
 
         assert!(!AsabahRules::daughters_get_asabah(&heirs));
+    }
+
+    // ==================== MULTI-CHILD SCENARIO TESTS ====================
+
+    /// Test: 2 sons, 2 daughters with full estate
+    /// Expected: Each son gets 2/6 = 1/3, each daughter gets 1/6
+    /// Total: 2*(1/3) + 2*(1/6) = 2/3 + 1/3 = 1 (full distribution)
+    #[test]
+    fn test_two_sons_two_daughters_full_distribution() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 2));
+        heirs.add_heir(Heir::new(HeirType::Daughter, 2));
+
+        let residue = Fraction::new(1, 1);
+
+        let son_asabah = AsabahRules::calculate_son_asabah(&heirs, &residue);
+        assert!(son_asabah.is_some());
+        // Each son gets 1/3 (2 parts out of 6 total, divided by 2 sons)
+        let son_result = son_asabah.unwrap();
+        assert_eq!(son_result.fraction_per_heir.to_fraction_string(), "1/3");
+
+        let daughter_asabah = AsabahRules::calculate_daughter_asabah(&heirs, &residue);
+        assert!(daughter_asabah.is_some());
+        // Each daughter gets 1/6 (1 part out of 6 total, divided by 2 daughters)
+        let daughter_result = daughter_asabah.unwrap();
+        assert_eq!(daughter_result.fraction_per_heir.to_fraction_string(), "1/6");
+
+        // Verify total = 2*(1/3) + 2*(1/6) = 2/3 + 1/3 = 1
+        assert_eq!(son_result.total_fraction.to_fraction_string(), "2/3");
+        assert_eq!(daughter_result.total_fraction.to_fraction_string(), "1/3");
+    }
+
+    /// Test: 3 sons, 1 daughter
+    /// Expected: Each son gets 2/7, daughter gets 1/7
+    /// Total: 3*(2/7) + 1/7 = 6/7 + 1/7 = 1
+    #[test]
+    fn test_three_sons_one_daughter() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 3));
+        heirs.add_heir(Heir::new(HeirType::Daughter, 1));
+
+        let residue = Fraction::new(1, 1);
+
+        let son_asabah = AsabahRules::calculate_son_asabah(&heirs, &residue).unwrap();
+        // Total parts = (3 * 2) + 1 = 7
+        // Each son gets (2/7) / 3... wait, that's wrong
+        // Total for all sons = 3*2/7 = 6/7
+        // Per son = (6/7) / 3 = 2/7
+        assert_eq!(son_asabah.fraction_per_heir.to_fraction_string(), "2/7");
+        assert_eq!(son_asabah.total_fraction.to_fraction_string(), "6/7");
+
+        let daughter_asabah = AsabahRules::calculate_daughter_asabah(&heirs, &residue).unwrap();
+        assert_eq!(daughter_asabah.fraction_per_heir.to_fraction_string(), "1/7");
+        assert_eq!(daughter_asabah.total_fraction.to_fraction_string(), "1/7");
+    }
+
+    /// Test: 4 sons only
+    /// Expected: Each son gets 1/4
+    /// Total: 4*(1/4) = 1
+    #[test]
+    fn test_four_sons_equal_shares() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 4));
+
+        let residue = Fraction::new(1, 1);
+
+        let son_asabah = AsabahRules::calculate_son_asabah(&heirs, &residue).unwrap();
+        // Each son gets 1/4
+        assert_eq!(son_asabah.fraction_per_heir.to_fraction_string(), "1/4");
+        assert_eq!(son_asabah.total_fraction.to_fraction_string(), "1/1");
+    }
+
+    /// Test: 1 son, 3 daughters
+    /// Expected: Son gets 2/5, each daughter gets 1/15
+    /// Total: 2/5 + 3*(1/15) = 2/5 + 1/5 = 3/5... wait that's not 1
+    /// Let me recalculate:
+    /// Total parts = (1*2) + 3 = 5
+    /// Son total = 2/5, per son = 2/5
+    /// Daughter total = 3/5, per daughter = (3/5)/3 = 1/5
+    #[test]
+    fn test_one_son_three_daughters() {
+        let mut heirs = HeirSet::new();
+        heirs.add_heir(Heir::new(HeirType::Son, 1));
+        heirs.add_heir(Heir::new(HeirType::Daughter, 3));
+
+        let residue = Fraction::new(1, 1);
+
+        let son_asabah = AsabahRules::calculate_son_asabah(&heirs, &residue).unwrap();
+        assert_eq!(son_asabah.fraction_per_heir.to_fraction_string(), "2/5");
+        assert_eq!(son_asabah.total_fraction.to_fraction_string(), "2/5");
+
+        let daughter_asabah = AsabahRules::calculate_daughter_asabah(&heirs, &residue).unwrap();
+        assert_eq!(daughter_asabah.fraction_per_heir.to_fraction_string(), "1/5");
+        assert_eq!(daughter_asabah.total_fraction.to_fraction_string(), "3/5");
     }
 }

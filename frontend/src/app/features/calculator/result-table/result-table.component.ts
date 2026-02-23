@@ -40,7 +40,7 @@ function formatFraction(fraction: FractionDto): string {
             class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50"
             title="Cetak hasil"
           >
-            Export PDF
+            Ekspor PDF
           </button>
           <button
             (click)="exportJson.emit()"
