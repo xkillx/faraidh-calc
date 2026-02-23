@@ -285,6 +285,7 @@ impl Default for HeirSet {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use uuid;
 
     #[test]
     fn test_heir_type_category() {
@@ -308,5 +309,125 @@ mod tests {
         set.add_heir(Heir::new(HeirType::Daughter, 1));
 
         assert_eq!(set.get_count(HeirType::Daughter), 3);
+    }
+
+    #[test]
+    fn test_heir_set_from_individuals_single_heir() {
+        let individuals = vec![
+            IndividualHeir {
+                id: "1".to_string(),
+                heir_type: HeirType::Son,
+                name: Some("Ahmad".to_string()),
+                is_alive: true,
+                birth_order: Some(1),
+            },
+        ];
+
+        let set = HeirSet::from_individuals(individuals);
+
+        assert_eq!(set.heirs.len(), 1);
+        assert_eq!(set.heirs[0].heir_type, HeirType::Son);
+        assert_eq!(set.heirs[0].count, 1);
+    }
+
+    #[test]
+    fn test_heir_set_from_individuals_multiple_same_type() {
+        let individuals = vec![
+            IndividualHeir {
+                id: "1".to_string(),
+                heir_type: HeirType::Son,
+                name: Some("Ahmad".to_string()),
+                is_alive: true,
+                birth_order: Some(1),
+            },
+            IndividualHeir {
+                id: "2".to_string(),
+                heir_type: HeirType::Son,
+                name: Some("Muhammad".to_string()),
+                is_alive: true,
+                birth_order: Some(2),
+            },
+        ];
+
+        let set = HeirSet::from_individuals(individuals);
+
+        assert_eq!(set.heirs.len(), 1);
+        assert_eq!(set.heirs[0].heir_type, HeirType::Son);
+        assert_eq!(set.heirs[0].count, 2);
+    }
+
+    #[test]
+    fn test_heir_set_from_individuals_mixed_types() {
+        let individuals = vec![
+            IndividualHeir {
+                id: "1".to_string(),
+                heir_type: HeirType::Wife,
+                name: Some("Siti".to_string()),
+                is_alive: true,
+                birth_order: None,
+            },
+            IndividualHeir {
+                id: "2".to_string(),
+                heir_type: HeirType::Son,
+                name: Some("Ahmad".to_string()),
+                is_alive: true,
+                birth_order: Some(1),
+            },
+            IndividualHeir {
+                id: "3".to_string(),
+                heir_type: HeirType::Son,
+                name: Some("Muhammad".to_string()),
+                is_alive: true,
+                birth_order: Some(2),
+            },
+            IndividualHeir {
+                id: "4".to_string(),
+                heir_type: HeirType::Daughter,
+                name: Some("Fatimah".to_string()),
+                is_alive: true,
+                birth_order: Some(1),
+            },
+        ];
+
+        let set = HeirSet::from_individuals(individuals);
+
+        assert_eq!(set.heirs.len(), 3);
+
+        // Should have wife (1), son (2), daughter (1)
+        let wife = set.heirs.iter().find(|h| h.heir_type == HeirType::Wife);
+        assert!(wife.is_some());
+        assert_eq!(wife.unwrap().count, 1);
+
+        let son = set.heirs.iter().find(|h| h.heir_type == HeirType::Son);
+        assert!(son.is_some());
+        assert_eq!(son.unwrap().count, 2);
+
+        let daughter = set.heirs.iter().find(|h| h.heir_type == HeirType::Daughter);
+        assert!(daughter.is_some());
+        assert_eq!(daughter.unwrap().count, 1);
+    }
+
+    #[test]
+    fn test_heir_set_from_individuals_empty() {
+        let individuals = vec![];
+        let set = HeirSet::from_individuals(individuals);
+
+        assert_eq!(set.heirs.len(), 0);
+    }
+
+    #[test]
+    fn test_individual_heir_creation() {
+        let heir = IndividualHeir {
+            id: uuid::Uuid::new_v4().to_string(),
+            heir_type: HeirType::Daughter,
+            name: Some("Aisha".to_string()),
+            is_alive: true,
+            birth_order: Some(1),
+        };
+
+        assert_eq!(heir.heir_type, HeirType::Daughter);
+        assert_eq!(heir.name, Some("Aisha".to_string()));
+        assert!(heir.is_alive);
+        assert_eq!(heir.birth_order, Some(1));
     }
 }

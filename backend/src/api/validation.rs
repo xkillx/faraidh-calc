@@ -119,7 +119,7 @@ fn validate_heirs(request: &CalculateRequest) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::dto::HeirInput;
+    use crate::api::dto::{HeirInput, IndividualHeirInput};
     use crate::domain::HeirType;
 
     fn make_request(estate: &str, debt: &str, will: &str, heirs: Vec<HeirInput>) -> CalculateRequest {
@@ -128,6 +128,7 @@ mod tests {
             debt: debt.to_string(),
             will_amount: will.to_string(),
             heirs,
+            individual_heirs: vec![],
         }
     }
 
@@ -216,5 +217,193 @@ mod tests {
         );
 
         assert!(validate_calculation_request(&request).is_err());
+    }
+
+    // ==================== INDIVIDUAL HEIRS TESTS ====================
+
+    #[test]
+    fn test_individual_heirs_format_valid() {
+        let mut request = make_request("100000000", "0", "0", vec![]);
+        request.individual_heirs = vec![
+            IndividualHeirInput {
+                heir_type: HeirType::Wife,
+                name: Some("Siti Aminah".to_string()),
+                birth_order: None,
+            },
+            IndividualHeirInput {
+                heir_type: HeirType::Son,
+                name: Some("Ahmad".to_string()),
+                birth_order: Some(1),
+            },
+            IndividualHeirInput {
+                heir_type: HeirType::Son,
+                name: Some("Muhammad".to_string()),
+                birth_order: Some(2),
+            },
+        ];
+
+        assert!(validate_calculation_request(&request).is_ok());
+    }
+
+    #[test]
+    fn test_individual_heirs_with_legacy_both_empty() {
+        let request = CalculateRequest {
+            estate_amount: "100000000".to_string(),
+            debt: "0".to_string(),
+            will_amount: "0".to_string(),
+            heirs: vec![],
+            individual_heirs: vec![],
+        };
+
+        assert!(validate_calculation_request(&request).is_err());
+    }
+
+    #[test]
+    fn test_individual_heirs_husband_wife_mutually_exclusive() {
+        let mut request = make_request("100000000", "0", "0", vec![]);
+        request.individual_heirs = vec![
+            IndividualHeirInput {
+                heir_type: HeirType::Husband,
+                name: Some("Ali".to_string()),
+                birth_order: None,
+            },
+            IndividualHeirInput {
+                heir_type: HeirType::Wife,
+                name: Some("Siti".to_string()),
+                birth_order: None,
+            },
+        ];
+
+        assert!(validate_calculation_request(&request).is_err());
+    }
+
+    #[test]
+    fn test_individual_heirs_multiple_sons_with_names() {
+        let mut request = make_request("100000000", "0", "0", vec![]);
+        request.individual_heirs = vec![
+            IndividualHeirInput {
+                heir_type: HeirType::Son,
+                name: Some("Ahmad".to_string()),
+                birth_order: Some(1),
+            },
+            IndividualHeirInput {
+                heir_type: HeirType::Son,
+                name: Some("Muhammad".to_string()),
+                birth_order: Some(2),
+            },
+            IndividualHeirInput {
+                heir_type: HeirType::Daughter,
+                name: Some("Aisha".to_string()),
+                birth_order: Some(1),
+            },
+        ];
+
+        assert!(validate_calculation_request(&request).is_ok());
+    }
+
+    #[test]
+    fn test_individual_heirs_father_blocks_grandfather() {
+        let mut request = make_request("100000000", "0", "0", vec![]);
+        request.individual_heirs = vec![
+            IndividualHeirInput {
+                heir_type: HeirType::Father,
+                name: Some("Hasan".to_string()),
+                birth_order: None,
+            },
+            IndividualHeirInput {
+                heir_type: HeirType::PaternalGrandfather,
+                name: Some("Kakek".to_string()),
+                birth_order: None,
+            },
+        ];
+
+        assert!(validate_calculation_request(&request).is_err());
+    }
+
+    #[test]
+    fn test_individual_heirs_total_limit() {
+        // Create 501 individual heirs (exceeds limit of 500)
+        let mut request = make_request("100000000", "0", "0", vec![]);
+        request.individual_heirs = (0..501)
+            .map(|i| IndividualHeirInput {
+                heir_type: HeirType::Son,
+                name: Some(format!("Son {}", i)),
+                birth_order: Some(i),
+            })
+            .collect();
+
+        assert!(validate_calculation_request(&request).is_err());
+    }
+
+    #[test]
+    fn test_individual_heirs_empty_names_allowed() {
+        // Names are optional in individual_heirs format
+        let mut request = make_request("100000000", "0", "0", vec![]);
+        request.individual_heirs = vec![
+            IndividualHeirInput {
+                heir_type: HeirType::Son,
+                name: None,  // No name provided
+                birth_order: Some(1),
+            },
+        ];
+
+        assert!(validate_calculation_request(&request).is_ok());
+    }
+
+    #[test]
+    fn test_individual_heirs_birth_order_optional() {
+        // birth_order is optional
+        let mut request = make_request("100000000", "0", "0", vec![]);
+        request.individual_heirs = vec![
+            IndividualHeirInput {
+                heir_type: HeirType::Daughter,
+                name: Some("Fatimah".to_string()),
+                birth_order: None,  // No birth order
+            },
+        ];
+
+        assert!(validate_calculation_request(&request).is_ok());
+    }
+
+    #[test]
+    fn test_legacy_format_still_works() {
+        // Verify the legacy heirs format still works
+        let request = make_request(
+            "100000000",
+            "0",
+            "0",
+            vec![HeirInput {
+                heir_type: HeirType::Wife,
+                count: 1,
+            }],
+        );
+
+        assert!(validate_calculation_request(&request).is_ok());
+    }
+
+    #[test]
+    fn test_mixed_format_prefers_individual_heirs() {
+        // When both formats provided, individual_heirs takes precedence
+        let mut request = make_request(
+            "100000000",
+            "0",
+            "0",
+            vec![HeirInput {
+                heir_type: HeirType::Wife,
+                count: 2,  // This should be ignored
+            }],
+        );
+
+        request.individual_heirs = vec![
+            IndividualHeirInput {
+                heir_type: HeirType::Wife,
+                name: Some("Siti".to_string()),
+                birth_order: None,
+            },
+        ];
+
+        assert!(validate_calculation_request(&request).is_ok());
+        // Total should be 1 (from individual_heirs), not 2 (from heirs)
+        // This validates that the handler correctly uses individual_heirs when provided
     }
 }

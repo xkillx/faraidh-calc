@@ -32,19 +32,16 @@ where
 }
 
 /// Request body for calculation endpoint
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize)]
 pub struct CalculateRequest {
     /// Total estate amount (gross value before deductions)
-    #[validate(custom(function = "validate_positive_amount"))]
     pub estate_amount: String,
 
     /// Debt amount to deduct from estate
-    #[validate(custom(function = "validate_non_negative_amount"))]
     #[serde(default = "default_zero")]
     pub debt: String,
 
     /// Will/bequest amount (max 1/3 of net estate)
-    #[validate(custom(function = "validate_non_negative_amount"))]
     #[serde(default = "default_zero")]
     pub will_amount: String,
 
@@ -55,6 +52,51 @@ pub struct CalculateRequest {
     /// List of individual heirs with names (new format)
     #[serde(default)]
     pub individual_heirs: Vec<IndividualHeirInput>,
+}
+
+// Manual validation implementation for CalculateRequest
+impl Validate for CalculateRequest {
+    fn validate(&self) -> Result<(), validator::ValidationErrors> {
+        let mut errors = validator::ValidationErrors::new();
+
+        // Validate estate_amount
+        if let Err(_) = validate_positive_amount(&self.estate_amount) {
+            errors.add(
+                "estate_amount",
+                validator::ValidationError::new("must be positive"),
+            );
+        }
+
+        // Validate debt
+        if let Err(_) = validate_non_negative_amount(&self.debt) {
+            errors.add(
+                "debt",
+                validator::ValidationError::new("must be non-negative"),
+            );
+        }
+
+        // Validate will_amount
+        if let Err(_) = validate_non_negative_amount(&self.will_amount) {
+            errors.add(
+                "will_amount",
+                validator::ValidationError::new("must be non-negative"),
+            );
+        }
+
+        // Validate that at least one heir format is provided
+        if self.heirs.is_empty() && self.individual_heirs.is_empty() {
+            errors.add(
+                "_heirs",
+                validator::ValidationError::new("At least one heir must be specified"),
+            );
+        }
+
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors)
+        }
+    }
 }
 
 fn default_zero() -> String { "0".to_string() }
@@ -367,6 +409,7 @@ mod tests {
                 heir_type: HeirType::Wife,
                 count: 1,
             }],
+            individual_heirs: vec![],
         };
 
         assert!(valid_request.validate().is_ok());
@@ -382,6 +425,7 @@ mod tests {
                 heir_type: HeirType::Wife,
                 count: 1,
             }],
+            individual_heirs: vec![],
         };
 
         assert!(invalid_request.validate().is_err());
@@ -394,6 +438,7 @@ mod tests {
             debt: "0".to_string(),
             will_amount: "0".to_string(),
             heirs: vec![],
+            individual_heirs: vec![],
         };
 
         assert!(invalid_request.validate().is_err());
