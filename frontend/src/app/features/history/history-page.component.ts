@@ -1,7 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { Observable, combineLatest, map } from 'rxjs';
+import { Observable, combineLatest, map, take } from 'rxjs';
 
 import { CalculatorStateService, CalculationSummary } from '../../core';
 import { CardComponent, LoadingComponent } from '../../shared/components';
@@ -17,107 +17,127 @@ interface HistoryState {
   standalone: true,
   imports: [CommonModule, CardComponent, LoadingComponent],
   template: `
-    <div class="max-w-7xl mx-auto">
-      <div class="mb-6 flex items-center justify-between">
-        <div>
-          <h1 class="text-2xl font-semibold text-gray-900">Calculation History</h1>
-          <p class="text-sm text-gray-500 mt-1">View your previous inheritance calculations</p>
+    <div class="mx-auto max-w-7xl space-y-6">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Riwayat</p>
+            <h1 class="mt-1 text-3xl font-semibold text-slate-800">Calculation History</h1>
+            <p class="mt-1 text-sm text-slate-500">Lihat, tinjau ulang, dan kelola perhitungan waris yang sudah pernah dibuat.</p>
+          </div>
+          <button
+            (click)="refreshHistory()"
+            [disabled]="isLoadingHistory$ | async"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span>↻</span>
+            <span>Refresh</span>
+          </button>
         </div>
-        <button
-          (click)="refreshHistory()"
-          [disabled]="isLoadingHistory$ | async"
-          class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
-        >
-          🔄 Refresh
-        </button>
       </div>
 
       @if (state$ | async; as state) {
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Total Riwayat</p>
+            <p class="mt-1 text-2xl font-semibold text-slate-800">{{ state.pagination.total }}</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Halaman Aktif</p>
+            <p class="mt-1 text-2xl font-semibold text-slate-800">{{ state.pagination.page }} / {{ state.pagination.totalPages }}</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Data per Halaman</p>
+            <p class="mt-1 text-2xl font-semibold text-slate-800">{{ state.pagination.limit }}</p>
+          </div>
+        </div>
+
         @if (state.isLoading && state.history.length === 0) {
-          <app-card>
+          <app-card customClass="p-8">
             <app-loading message="Loading calculation history..." />
           </app-card>
         } @else if (state.history.length === 0) {
-          <app-card>
-            <div class="text-center py-12">
-              <p class="text-gray-500 mb-4">No calculations found</p>
+          <app-card customClass="p-8">
+            <div class="py-10 text-center">
+              <p class="text-base font-medium text-slate-700">Belum ada perhitungan tersimpan</p>
+              <p class="mt-1 text-sm text-slate-500">Mulai kalkulasi baru agar riwayat tampil di halaman ini.</p>
               <button
                 (click)="goToCalculator()"
-                class="px-4 py-2 text-sm bg-primary-800 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                class="mt-5 inline-flex items-center justify-center rounded-xl bg-primary-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
               >
                 Start New Calculation
               </button>
             </div>
           </app-card>
         } @else {
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             @for (item of state.history; track item.id) {
-              <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                <div class="flex items-start justify-between mb-3">
-                  <div>
-                    <h3 class="font-medium text-gray-900">
+              <article class="group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
+                <div class="mb-4 flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <h3 class="truncate text-2xl font-semibold text-slate-800">
                       {{ formatCurrency(item.net_estate) }}
                     </h3>
-                    <p class="text-xs text-gray-500 mt-1">
+                    <p class="mt-1 text-xs text-slate-500">
                       {{ formatDate(item.created_at) }}
                     </p>
                   </div>
                   <span
                     [class]="getStatusClass(item.status)"
-                    class="px-2 py-1 text-xs rounded-full"
+                    class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
                   >
                     {{ formatStatus(item.status) }}
                   </span>
                 </div>
 
-                <div class="flex items-center justify-between text-sm text-gray-600 mb-4">
-                  <span>👥 {{ item.heir_count }} heir{{ item.heir_count !== 1 ? 's' : '' }}</span>
+                <div class="mb-4 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                  <span class="font-medium">Jumlah Ahli Waris</span>
+                  <span class="font-semibold text-slate-700">{{ item.heir_count }} orang</span>
                 </div>
 
                 <div class="flex gap-2">
                   <button
                     (click)="viewCalculation(item.id)"
-                    class="flex-1 px-3 py-1.5 text-xs bg-primary-800 text-white rounded hover:bg-primary-700 transition-colors"
+                    class="flex-1 rounded-lg bg-primary-800 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
                   >
                     View
                   </button>
                   <button
                     (click)="exportCalculation(item.id)"
-                    class="px-3 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-50 transition-colors"
+                    class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
                     title="Export as JSON"
                   >
-                    📄
+                    JSON
                   </button>
                   <button
                     (click)="deleteCalculation(item.id)"
                     [disabled]="isDeleting(item.id)"
-                    class="px-3 py-1.5 text-xs border border-red-300 text-red-600 rounded hover:bg-red-50 transition-colors disabled:opacity-50"
+                    class="rounded-lg border border-error-500/40 px-3 py-2 text-xs font-semibold text-error-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                     title="Delete"
                   >
-                    🗑️
+                    Delete
                   </button>
                 </div>
-              </div>
+              </article>
             }
           </div>
 
-          <!-- Pagination -->
           @if (state.pagination.totalPages > 1) {
-            <div class="mt-6 flex items-center justify-center gap-2">
+            <div class="mt-2 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <button
                 (click)="goToPage(state.pagination.page - 1, state.pagination.totalPages)"
                 [disabled]="state.pagination.page === 1"
-                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
-              <span class="text-sm text-gray-600">
+              <span class="text-sm font-medium text-slate-600">
                 Page {{ state.pagination.page }} of {{ state.pagination.totalPages }}
               </span>
               <button
                 (click)="goToPage(state.pagination.page + 1, state.pagination.totalPages)"
                 [disabled]="state.pagination.page === state.pagination.totalPages"
-                class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -173,7 +193,7 @@ export class HistoryPageComponent implements OnInit {
   }
 
   refreshHistory(): void {
-    this.pagination$.subscribe(pagination => {
+    this.pagination$.pipe(take(1)).subscribe(pagination => {
       this.loadHistory(pagination.page);
     });
   }
@@ -266,13 +286,13 @@ export class HistoryPageComponent implements OnInit {
   getStatusClass(status: string): string {
     switch (status) {
       case 'completed':
-        return 'bg-green-100 text-green-700';
+        return 'bg-emerald-100 text-emerald-700';
       case 'pending':
-        return 'bg-yellow-100 text-yellow-700';
+        return 'bg-amber-100 text-amber-700';
       case 'failed':
         return 'bg-red-100 text-red-700';
       default:
-        return 'bg-gray-100 text-gray-700';
+        return 'bg-slate-100 text-slate-700';
     }
   }
 }
