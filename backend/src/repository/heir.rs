@@ -127,6 +127,17 @@ impl HeirRepository {
         self.find_by_calculation(calculation_id).await
     }
 
+    /// Count heirs for a calculation
+    pub async fn count_by_calculation_id(&self, calculation_id: String) -> Result<usize> {
+        let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM heirs WHERE calculation_id = ?")
+            .bind(&calculation_id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(FaraidhError::DatabaseConnection)?;
+
+        Ok(count.0 as usize)
+    }
+
     /// Get heirs by type for a calculation
     pub async fn find_by_calculation_and_type(
         &self,

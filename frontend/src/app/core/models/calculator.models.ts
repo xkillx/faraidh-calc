@@ -59,6 +59,7 @@ export interface CalculationRequest {
   estate_amount: string;  // String in backend to preserve precision
   debt: string;
   will_amount: string;
+  heirs?: HeirInput[];  // Legacy format (aggregated)
   individual_heirs?: IndividualHeirInput[];  // NEW
 }
 
@@ -162,6 +163,7 @@ export interface UiEstateData {
 export interface UiHeirInput {
   type: UiHeirType;
   count: number;
+  names?: string[];
 }
 
 // Legacy export compatibility

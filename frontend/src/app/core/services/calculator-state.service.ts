@@ -86,12 +86,12 @@ export class CalculatorStateService {
   /**
    * Perform a new calculation
    */
-  calculate(estate: UiEstateData, heirs: UiHeirInput[]): Observable<CalculationResponse> {
+  calculate(estate: UiEstateData, data: { heirs?: UiHeirInput[], individual_heirs?: any[] }): Observable<CalculationResponse> {
     this.setLoading('calculating', true);
     this.clearError();
     this.clearSuccess();
 
-    return this.apiService.calculateFromUi(estate, heirs).pipe(
+    return this.apiService.calculateFromUi(estate, data).pipe(
       tap(response => {
         this.currentCalculationSubject.next(response);
         this.setLoading('calculating', false);

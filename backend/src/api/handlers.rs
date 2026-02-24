@@ -181,15 +181,8 @@ async fn expand_to_individual_distributions(
 
         // Get matching individual heirs from database
         if let Some(individuals) = heirs_by_type.get(&heir_type_str) {
-            let amount_per_heir = if agg_result.count > 0 {
-                // Divide total amount by number of heirs
-                let total_amount = agg_result.share.amount.parse::<f64>()
-                    .unwrap_or(0.0);
-                total_amount / agg_result.count as f64
-            } else {
-                0.0
-            };
-
+            // The Share fraction and amount in agg_result is PER HEIR, not total
+            // So we can use it directly for each individual
             for individual in individuals {
                 distributions.push(HeirDistribution {
                     id: individual.id.clone(),
@@ -201,10 +194,8 @@ async fn expand_to_individual_distributions(
                         denominator: agg_result.share.fraction.denominator().to_string(),
                         display: agg_result.share.fraction.to_fraction_string(),
                     },
-                    percentage: format!("{:.2}%",
-                        (agg_result.share.percentage.parse::<f64>().unwrap_or(0.0) / agg_result.count as f64)
-                    ),
-                    amount: format!("{:.2}", amount_per_heir),
+                    percentage: agg_result.share.percentage.clone(),
+                    amount: agg_result.share.amount.clone(),
                     share_type: format!("{:?}", agg_result.share.share_type),
                     explanation: agg_result.share.explanation.clone(),
                     verse_reference: agg_result.share.verse_reference.clone(),
@@ -285,6 +276,7 @@ pub async fn list_calculations(
     Query(params): Query<ListQueryParams>,
 ) -> ApiResult<Json<CalculationsListResponse>> {
     let calc_repo = CalculationRepository::new(state.db.clone());
+    let heir_repo = HeirRepository::new(state.db.clone());
 
     let offset = (params.page - 1) * params.limit;
     let calculations = calc_repo.find_all(Some(params.limit), Some(offset)).await?;
@@ -293,19 +285,17 @@ pub async fn list_calculations(
     let total = calc_repo.count().await.unwrap_or(0);
     let total_pages = (total + params.limit - 1) / params.limit;
 
-    let summaries = calculations
-        .into_iter()
-        .map(|c| {
-            let heir_count = 0; // TODO: Fetch actual heir count
-            CalculationSummary {
-                id: c.id,
-                net_estate: c.net_estate,
-                heir_count,
-                status: c.status,
-                created_at: c.created_at,
-            }
-        })
-        .collect();
+    let mut summaries = Vec::with_capacity(calculations.len());
+    for c in calculations {
+        let heir_count = heir_repo.count_by_calculation_id(c.id.clone()).await?;
+        summaries.push(CalculationSummary {
+            id: c.id,
+            net_estate: c.net_estate,
+            heir_count,
+            status: c.status,
+            created_at: c.created_at,
+        });
+    }
 
     let response = CalculationsListResponse {
         calculations: summaries,

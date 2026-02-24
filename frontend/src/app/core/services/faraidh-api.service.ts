@@ -29,6 +29,7 @@ export type UiHeirType =
 export interface UiHeirInput {
   type: UiHeirType;
   count: number;
+  names?: string[];
 }
 
 export interface UiEstateData {

@@ -45,7 +45,7 @@ interface HeirConfig {
               />
             </div>
 
-            @if (heirs[heir.type].count > 1) {
+            @if (heirs[heir.type].count > 0) {
               <div class="border-t border-slate-100 bg-slate-50 px-3 py-2">
                 <p class="mb-2 text-xs font-medium text-slate-600">Nama Ahli Waris ({{ heir.label }}):</p>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -53,6 +53,7 @@ interface HeirConfig {
                     <input
                       type="text"
                       [(ngModel)]="heirs[heir.type].names[i]"
+                      (ngModelChange)="onNameChange()"
                       placeholder="{{ heir.label }} {{ i + 1 }}"
                       class="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:border-primary-700 focus:outline-none"
                     />
@@ -83,7 +84,7 @@ interface HeirConfig {
   `,
 })
 export class HeirSelectorComponent {
-  readonly heirsChange = output<Array<{ type: UiHeirType; count: number }>>();
+  readonly heirsChange = output<Array<{ type: UiHeirType; count: number; names: string[] }>>();
 
   heirOptions: HeirOption[] = [
     { type: 'husband', label: 'Suami', description: 'Pasangan laki-laki' },
@@ -136,7 +137,16 @@ export class HeirSelectorComponent {
   }
 
   onCountChange(type: UiHeirType, count: number): void {
-    this.heirs[type].count = Math.max(0, Math.min(50, Number(count) || 0));
+    const normalizedCount = Math.max(0, Math.min(50, Number(count) || 0));
+    const existingNames = this.heirs[type].names;
+
+    this.heirs[type].count = normalizedCount;
+    this.heirs[type].names = Array.from({ length: normalizedCount }, (_, idx) => existingNames[idx] || '');
+
+    this.emitHeirs();
+  }
+
+  onNameChange(): void {
     this.emitHeirs();
   }
 

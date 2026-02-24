@@ -85,7 +85,7 @@ function formatFraction(fraction: FractionDto): string {
                     </td>
                     <td class="px-4 py-3 text-slate-700">{{ formatHeirType(item.heir_type) }}</td>
                     <td class="px-4 py-3 font-mono text-slate-700">{{ formatFraction(item.fraction) }}</td>
-                    <td class="px-4 py-3 text-slate-700">{{ item.percentage }}</td>
+                    <td class="px-4 py-3 text-slate-700">{{ displayPercentage(item) }}</td>
                     <td class="px-4 py-3 font-medium text-slate-800">{{ formatCurrency(item.amount) }}</td>
                     <td class="px-4 py-3 text-xs text-slate-600">{{ shortExplanation(item.explanation) }}</td>
                   </tr>
@@ -159,15 +159,22 @@ export class ResultTableComponent {
       label: item.name || formatHeirType(item.heir_type),
       amount: formatCurrency(item.amount),
       color: this.colors[index % this.colors.length],
-      percent: this.parsePercent(item.percentage),
+      percent: this.resolvePercent(item),
     }));
   }
 
   chartGradient(): string {
     const segments = this.chartItems();
+    const totalPercent = segments.reduce((sum, segment) => sum + segment.percent, 0);
+
+    if (totalPercent <= 0) {
+      return 'conic-gradient(#e2e8f0 0% 100%)';
+    }
+
     let start = 0;
     const stops = segments.map((segment) => {
-      const end = start + segment.percent;
+      const normalizedPercent = (segment.percent / totalPercent) * 100;
+      const end = start + normalizedPercent;
       const stop = `${segment.color} ${start}% ${end}%`;
       start = end;
       return stop;
@@ -179,6 +186,33 @@ export class ResultTableComponent {
   private parsePercent(value: string): number {
     const parsed = parseFloat((value || '').replace('%', ''));
     return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  private parseAmount(value: string): number {
+    const parsed = parseFloat(value || '0');
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  private netAmountNumber(): number {
+    return this.parseAmount(this.net());
+  }
+
+  private resolvePercent(item: HeirDistribution): number {
+    const parsedPercent = this.parsePercent(item.percentage);
+    if (parsedPercent > 0) {
+      return parsedPercent;
+    }
+
+    const net = this.netAmountNumber();
+    if (net <= 0) {
+      return 0;
+    }
+
+    return (this.parseAmount(item.amount) / net) * 100;
+  }
+
+  displayPercentage(item: HeirDistribution): string {
+    return `${this.resolvePercent(item).toFixed(2)}%`;
   }
 
   shortExplanation(text: string): string {
