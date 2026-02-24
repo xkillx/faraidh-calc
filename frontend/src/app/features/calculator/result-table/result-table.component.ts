@@ -1,5 +1,6 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import type { HeirDistribution, FractionDto } from '../../../core/models';
 
 function formatCurrency(amountStr: string): string {
@@ -26,42 +27,42 @@ function formatFraction(fraction: FractionDto): string {
 @Component({
   selector: 'app-result-table',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslateModule],
   template: `
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-2xl font-semibold text-slate-800">Hasil Pembagian Warisan</h3>
-          <p class="mt-1 text-sm text-slate-500">Ringkasan pembagian setiap ahli waris berdasarkan porsi faraidh.</p>
+          <h3 class="text-2xl font-semibold text-slate-800">{{ 'resultTable.title' | translate }}</h3>
+          <p class="mt-1 text-sm text-slate-500">{{ 'resultTable.subtitle' | translate }}</p>
         </div>
         <div class="flex gap-2 text-sm">
           <button
             (click)="print.emit()"
             class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50"
-            title="Cetak hasil"
+            [title]="'resultTable.exportButtons.pdfTitle' | translate"
           >
-            Ekspor PDF
+            {{ 'resultTable.exportButtons.pdf' | translate }}
           </button>
           <button
             (click)="exportJson.emit()"
             class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50"
-            title="Ekspor JSON"
+            [title]="'resultTable.exportButtons.jsonTitle' | translate"
           >
-            JSON
+            {{ 'resultTable.exportButtons.json' | translate }}
           </button>
           <button
             (click)="exportCsv.emit()"
             class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50"
-            title="Ekspor CSV"
+            [title]="'resultTable.exportButtons.csvTitle' | translate"
           >
-            CSV
+            {{ 'resultTable.exportButtons.csv' | translate }}
           </button>
         </div>
       </div>
 
       @if (distributions().length === 0) {
         <div class="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">
-          Belum ada hasil. Lengkapi data lalu klik hitung pembagian.
+          {{ 'resultTable.noResults' | translate }}
         </div>
       } @else {
         <div class="grid gap-5 xl:grid-cols-12">
@@ -69,12 +70,12 @@ function formatFraction(fraction: FractionDto): string {
             <table class="w-full min-w-[760px] border-collapse text-sm">
               <thead class="bg-slate-50 text-slate-600">
                 <tr>
-                  <th class="px-4 py-3 text-left font-semibold">Nama</th>
-                  <th class="px-4 py-3 text-left font-semibold">Jenis</th>
-                  <th class="px-4 py-3 text-left font-semibold">Fraksi</th>
-                  <th class="px-4 py-3 text-left font-semibold">Persentase</th>
-                  <th class="px-4 py-3 text-left font-semibold">Rupiah</th>
-                  <th class="px-4 py-3 text-left font-semibold">Penjelasan</th>
+                  <th class="px-4 py-3 text-left font-semibold">{{ 'resultTable.table.name' | translate }}</th>
+                  <th class="px-4 py-3 text-left font-semibold">{{ 'resultTable.table.type' | translate }}</th>
+                  <th class="px-4 py-3 text-left font-semibold">{{ 'resultTable.table.fraction' | translate }}</th>
+                  <th class="px-4 py-3 text-left font-semibold">{{ 'resultTable.table.percentage' | translate }}</th>
+                  <th class="px-4 py-3 text-left font-semibold">{{ 'resultTable.table.amount' | translate }}</th>
+                  <th class="px-4 py-3 text-left font-semibold">{{ 'resultTable.table.explanation' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -95,7 +96,7 @@ function formatFraction(fraction: FractionDto): string {
           </div>
 
           <div class="xl:col-span-4 rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-sm font-semibold text-slate-700">Komposisi Distribusi</p>
+            <p class="text-sm font-semibold text-slate-700">{{ 'resultTable.chart.title' | translate }}</p>
             <div class="mx-auto flex h-44 w-44 items-center justify-center rounded-full" [style.background]="chartGradient()">
               <div class="h-[140px] w-[140px] rounded-full bg-white"></div>
             </div>
@@ -116,26 +117,26 @@ function formatFraction(fraction: FractionDto): string {
 
         <div class="grid gap-3 text-sm md:grid-cols-4">
           <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p class="text-xs text-slate-500">Total Harta</p>
+            <p class="text-xs text-slate-500">{{ 'resultTable.summary.totalEstate' | translate }}</p>
             <p class="font-semibold text-slate-800">{{ formatCurrency(gross()) }}</p>
           </div>
           <div class="rounded-lg border border-red-200 bg-red-50 p-3">
-            <p class="text-xs text-red-600">Hutang</p>
+            <p class="text-xs text-red-600">{{ 'resultTable.summary.debt' | translate }}</p>
             <p class="font-semibold text-red-700">{{ formatCurrency(debt()) }}</p>
           </div>
           <div class="rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p class="text-xs text-amber-600">Wasiat</p>
+            <p class="text-xs text-amber-600">{{ 'resultTable.summary.will' | translate }}</p>
             <p class="font-semibold text-amber-700">{{ formatCurrency(will()) }}</p>
           </div>
           <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-            <p class="text-xs text-emerald-600">Harta Dibagi</p>
+            <p class="text-xs text-emerald-600">{{ 'resultTable.summary.netEstate' | translate }}</p>
             <p class="font-semibold text-emerald-700">{{ formatCurrency(net()) }}</p>
           </div>
         </div>
 
         <div class="rounded-xl border border-success-500/20 bg-emerald-50 px-4 py-3">
-          <p class="text-sm font-medium text-emerald-700">Pembagian harta sesuai syariah</p>
-          <p class="text-xs text-emerald-600">Hasil dihitung berdasarkan aturan faraidh dan komposisi ahli waris.</p>
+          <p class="text-sm font-medium text-emerald-700">{{ 'resultTable.shariahNote.title' | translate }}</p>
+          <p class="text-xs text-emerald-600">{{ 'resultTable.shariahNote.description' | translate }}</p>
         </div>
       }
     </div>

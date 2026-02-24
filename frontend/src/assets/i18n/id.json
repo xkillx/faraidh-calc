@@ -1,0 +1,285 @@
+{
+  "common": {
+    "loading": "Memuat...",
+    "submit": "Kirim",
+    "cancel": "Batal",
+    "delete": "Hapus",
+    "view": "Lihat",
+    "reset": "Reset",
+    "close": "Tutup",
+    "save": "Simpan",
+    "export": "Ekspor",
+    "import": "Impor",
+    "search": "Cari",
+    "filter": "Filter",
+    "refresh": "Muat Ulang",
+    "next": "Berikutnya",
+    "previous": "Sebelumnya",
+    "of": "dari"
+  },
+  "nav": {
+    "navigation": "Navigasi",
+    "dashboard": "Dashboard",
+    "history": "Riwayat",
+    "about": "Tentang"
+  },
+  "sidebar": {
+    "badge": "Islamic Inheritance Engine",
+    "tagline": "Kalkulator waris syariah yang cepat dan transparan.",
+    "shariahCompliant": {
+      "title": "Sesuai Syariah",
+      "description": "Perhitungan otomatis berbasis kaidah faraidh dengan aturan yang dapat ditinjau di hasil kalkulasi."
+    }
+  },
+  "calculator": {
+    "title": "Kalkulator Faraidh",
+    "subtitle": "Hitung pembagian warisan Islam secara sistematis, transparan, dan sesuai kaidah fiqih.",
+    "step1": {
+      "title": "Input Harta",
+      "label": "Langkah 1"
+    },
+    "step2": {
+      "title": "Pilih Ahli Waris",
+      "label": "Langkah 2"
+    },
+    "step3": {
+      "title": "Lihat Hasil",
+      "label": "Langkah 3"
+    },
+    "card": {
+      "title": "Masukkan Data",
+      "subtitle": "Isi nilai harta, hutang, wasiat, dan komposisi ahli waris untuk memulai kalkulasi"
+    },
+    "heirsSection": "Ahli Waris",
+    "calculateButton": "Hitung Pembagian",
+    "loadingMessage": "Menghitung pembagian warisan...",
+    "calculationSuccess": "Perhitungan berhasil dilakukan!",
+    "calculationError": "Perhitungan gagal. Silakan coba lagi.",
+    "noResults": "Belum ada hasil pembagian. Lengkapi data lalu klik tombol hitung untuk menampilkan distribusi warisan.",
+    "outputSection": {
+      "title": "Output Perhitungan",
+      "subtitle": "Hasil otomatis dari data yang diinput"
+    },
+    "shareButtons": {
+      "json": "Bagikan JSON",
+      "result": "Bagikan Hasil"
+    },
+    "guideCard": {
+      "title": "Alur Penggunaan",
+      "subtitle": "Panduan singkat agar hasil perhitungan lebih akurat",
+      "step1": "Masukkan total harta, hutang, dan wasiat sesuai data yang sudah diverifikasi.",
+      "step2": "Pilih seluruh ahli waris yang berhak agar aturan hijab dan asabah diterapkan tepat.",
+      "step3": "Jalankan kalkulasi lalu tinjau tabel distribusi dan penjelasan fiqih sebelum dibagikan."
+    },
+    "rulesCard": {
+      "title": "Aturan Faraidh",
+      "subtitle": "Modul hukum yang dipakai dalam mesin perhitungan",
+      "ashabulFurudh": {
+        "title": "Ashabul Furudh",
+        "description": "Pemilik bagian tetap"
+      },
+      "asabah": {
+        "title": "Asabah",
+        "description": "Penerima sisa harta"
+      },
+      "hijab": {
+        "title": "Hijab",
+        "description": "Penghalang waris"
+      },
+      "aul": {
+        "title": "Aul",
+        "description": "Penyesuaian jika total > 1"
+      },
+      "note": "Penjelasan ayat dan kaidah fiqih ditampilkan pada hasil untuk menjaga transparansi hukum."
+    }
+  },
+  "estateForm": {
+    "sectionTitle": "Data Nilai Harta",
+    "currencyBadge": "Rupiah",
+    "totalEstate": {
+      "label": "Total Harta Meninggal",
+      "placeholder": "Contoh: 1000000000",
+      "hint": "Total aset pewaris sebelum pengurangan",
+      "error": "Total harta tidak boleh negatif"
+    },
+    "debt": {
+      "label": "Hutang Meninggal",
+      "placeholder": "Masukkan total hutang",
+      "hint": "Hutang dibayarkan sebelum pembagian",
+      "error": "Hutang tidak boleh negatif"
+    },
+    "will": {
+      "label": "Wasiat Meninggal",
+      "placeholder": "Maksimal 1/3 setelah hutang",
+      "hint": "Wasiat berlaku maksimal sepertiga",
+      "error": "Wasiat tidak boleh negatif",
+      "limitError": "Wasiat melebihi batas 1/3 (maks: {{maxWill}})"
+    },
+    "summary": {
+      "willLimit": "Batas Wasiat (1/3)",
+      "netEstate": "Harta Dibagi",
+      "safeStatus": "Aman untuk dihitung",
+      "warningStatus": "Perlu koreksi nominal wasiat"
+    }
+  },
+  "heirSelector": {
+    "title": "Daftar Ahli Waris",
+    "selectedCount": "{{count}} jenis dipilih",
+    "heirNames": "Nama Ahli Waris ({{type}}):",
+    "validationError": "Minimal satu ahli waris harus diisi",
+    "invalidCount": "Jumlah ahli waris tidak valid",
+    "namesRequired": "Nama ahli waris harus diisi ketika jumlah lebih dari 1",
+    "hint": "Masukkan 0 jika tidak ada ahli waris pada kategori tersebut.",
+    "resetButton": "Reset Ahli Waris",
+    "types": {
+      "husband": {
+        "label": "Suami",
+        "description": "Pasangan laki-laki"
+      },
+      "wife": {
+        "label": "Istri",
+        "description": "Pasangan perempuan"
+      },
+      "son": {
+        "label": "Anak Laki",
+        "description": "Keturunan laki-laki"
+      },
+      "daughter": {
+        "label": "Anak Perempuan",
+        "description": "Keturunan perempuan"
+      },
+      "father": {
+        "label": "Ayah",
+        "description": "Ayah kandung pewaris"
+      },
+      "mother": {
+        "label": "Ibu",
+        "description": "Ibu kandung pewaris"
+      },
+      "paternal_grandfather": {
+        "label": "Kakek",
+        "description": "Ayah dari ayah"
+      },
+      "full_sister": {
+        "label": "Saudari Kandung",
+        "description": "Satu ayah dan ibu"
+      },
+      "paternal_half_sister": {
+        "label": "Saudari Sebapak",
+        "description": "Satu ayah"
+      },
+      "maternal_half_sibling": {
+        "label": "Saudara Seibu",
+        "description": "Satu ibu"
+      }
+    }
+  },
+  "resultTable": {
+    "title": "Hasil Pembagian Warisan",
+    "subtitle": "Ringkasan pembagian setiap ahli waris berdasarkan porsi faraidh.",
+    "noResults": "Belum ada hasil. Lengkapi data lalu klik hitung pembagian.",
+    "exportButtons": {
+      "pdf": "Ekspor PDF",
+      "pdfTitle": "Cetak hasil",
+      "json": "JSON",
+      "jsonTitle": "Ekspor JSON",
+      "csv": "CSV",
+      "csvTitle": "Ekspor CSV"
+    },
+    "table": {
+      "name": "Nama",
+      "type": "Jenis",
+      "fraction": "Fraksi",
+      "percentage": "Persentase",
+      "amount": "Rupiah",
+      "explanation": "Penjelasan"
+    },
+    "chart": {
+      "title": "Komposisi Distribusi"
+    },
+    "summary": {
+      "totalEstate": "Total Harta",
+      "debt": "Hutang",
+      "will": "Wasiat",
+      "netEstate": "Harta Dibagi"
+    },
+    "shariahNote": {
+      "title": "Pembagian harta sesuai syariah",
+      "description": "Hasil dihitung berdasarkan aturan faraidh dan komposisi ahli waris."
+    }
+  },
+  "explanationPanel": {
+    "title": "Ayat & Kaidah Faraidh",
+    "subtitle": "Penjelasan dasar hukum yang mendasari pembagian untuk setiap ahli waris.",
+    "specialConditions": "Kondisi Khusus:",
+    "aulApplied": "<strong>Aul</strong> diterapkan karena total bagian melebihi harta dibagikan. Bagian seluruh ahli waris disesuaikan secara proporsional.",
+    "noExplanation": "Jalankan perhitungan untuk melihat dasar ayat dan kaidah."
+  },
+  "history": {
+    "title": "Riwayat",
+    "page": "Riwayat Perhitungan",
+    "subtitle": "Lihat, tinjau ulang, dan kelola perhitungan waris yang sudah pernah dibuat.",
+    "refreshButton": "Muat Ulang",
+    "stats": {
+      "totalHistory": "Total Riwayat",
+      "currentPage": "Halaman Aktif",
+      "perPage": "Data per Halaman"
+    },
+    "loading": "Memuat riwayat perhitungan...",
+    "noHistory": {
+      "title": "Belum ada perhitungan tersimpan",
+      "description": "Mulai kalkulasi baru agar riwayat tampil di halaman ini.",
+      "button": "Mulai Perhitungan Baru"
+    },
+    "item": {
+      "heirCount": "Jumlah Ahli Waris",
+      "people": "orang"
+    },
+    "buttons": {
+      "view": "Lihat",
+      "export": "JSON",
+      "exportTitle": "Ekspor sebagai JSON",
+      "delete": "Hapus",
+      "deleteTitle": "Hapus",
+      "confirmDelete": "Apakah Anda yakin ingin menghapus perhitungan ini?"
+    },
+    "pagination": {
+      "page": "Halaman {{page}} dari {{totalPages}}"
+    },
+    "status": {
+      "completed": "Selesai",
+      "pending": "Pending",
+      "failed": "Gagal"
+    }
+  },
+  "about": {
+    "title": "Tentang",
+    "page": "Tentang FaraidhCalc",
+    "subtitle": "Platform perhitungan waris Islam berbasis kaidah faraidh untuk membantu proses analisis secara cepat, terstruktur, dan dapat ditinjau.",
+    "calculatorSection": {
+      "title": "Kalkulator Waris Islam",
+      "description": "FaraidhCalc adalah alat untuk menghitung waris Islam (faraidh) sesuai hukum syariah berdasarkan Al-Qur'an dan Sunnah."
+    },
+    "featuresSection": {
+      "title": "Fitur",
+      "accurate": "Perhitungan akurat berdasarkan ayat-ayat Al-Qur'an",
+      "allHeirs": "Mendukung semua jenis ahli waris utama",
+      "fractionBased": "Perhitungan berbasis fraksi (tanpa galat floating-point)",
+      "explanations": "Penjelasan fikih untuk setiap pembagian",
+      "references": "Rujukan ayat Al-Qur'an"
+    },
+    "techStackSection": {
+      "title": "Tumpukan Teknologi",
+      "frontend": "Frontend: Angular + Tailwind CSS",
+      "backend": "Backend: Rust + Axum",
+      "database": "Database: MySQL"
+    },
+    "disclaimerSection": {
+      "title": "Penafian",
+      "description": "Alat ini hanya untuk tujuan edukasi dan informasi. Untuk urusan hukum, silakan konsultasi dengan ulama atau profesional hukum yang kompeten."
+    }
+  },
+  "export": {
+    "failed": "Gagal export kalkulasi."
+  }
+}

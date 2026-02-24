@@ -90,6 +90,22 @@ export class ToastNotificationService {
   }
 
   /**
+   * Show a success toast with translation key
+   */
+  successKey(key: string, duration: number = 5000): void {
+    // This will be resolved by the toast container component
+    this.success(key, duration);
+  }
+
+  /**
+   * Show an error toast with translation key
+   */
+  errorKey(key: string, duration: number = 8000): void {
+    // This will be resolved by the toast container component
+    this.error(key, duration);
+  }
+
+  /**
    * Add a new toast notification
    */
   private addToast(partial: Omit<Toast, 'id' | 'timestamp'>): void {

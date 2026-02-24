@@ -1,0 +1,285 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "view": "View",
+    "reset": "Reset",
+    "close": "Close",
+    "save": "Save",
+    "export": "Export",
+    "import": "Import",
+    "search": "Search",
+    "filter": "Filter",
+    "refresh": "Refresh",
+    "next": "Next",
+    "previous": "Previous",
+    "of": "of"
+  },
+  "nav": {
+    "navigation": "Navigation",
+    "dashboard": "Dashboard",
+    "history": "History",
+    "about": "About"
+  },
+  "sidebar": {
+    "badge": "Islamic Inheritance Engine",
+    "tagline": "Fast and transparent Shariah inheritance calculator.",
+    "shariahCompliant": {
+      "title": "Shariah Compliant",
+      "description": "Automated calculation based on faraidh principles with rules that can be reviewed in the calculation results."
+    }
+  },
+  "calculator": {
+    "title": "Faraidh Calculator",
+    "subtitle": "Calculate Islamic inheritance distribution systematically, transparently, and according to fiqh principles.",
+    "step1": {
+      "title": "Estate Input",
+      "label": "Step 1"
+    },
+    "step2": {
+      "title": "Select Heirs",
+      "label": "Step 2"
+    },
+    "step3": {
+      "title": "View Results",
+      "label": "Step 3"
+    },
+    "card": {
+      "title": "Enter Data",
+      "subtitle": "Fill in the estate value, debts, bequests, and heir composition to start the calculation"
+    },
+    "heirsSection": "Heirs",
+    "calculateButton": "Calculate Distribution",
+    "loadingMessage": "Calculating inheritance distribution...",
+    "calculationSuccess": "Calculation completed successfully!",
+    "calculationError": "Calculation failed. Please try again.",
+    "noResults": "No distribution results yet. Complete the data and click the calculate button to display the inheritance distribution.",
+    "outputSection": {
+      "title": "Calculation Output",
+      "subtitle": "Automatic results from the input data"
+    },
+    "shareButtons": {
+      "json": "Share JSON",
+      "result": "Share Results"
+    },
+    "guideCard": {
+      "title": "How to Use",
+      "subtitle": "Brief guide to ensure more accurate calculation results",
+      "step1": "Enter the total estate, debts, and bequests according to verified data.",
+      "step2": "Select all eligible heirs so that hijab and asabah rules are applied correctly.",
+      "step3": "Run the calculation then review the distribution table and fiqh explanations before distributing."
+    },
+    "rulesCard": {
+      "title": "Faraidh Rules",
+      "subtitle": "Legal modules used in the calculation engine",
+      "ashabulFurudh": {
+        "title": "Ashabul Furudh",
+        "description": "Fixed portion owners"
+      },
+      "asabah": {
+        "title": "Asabah",
+        "description": "Residual estate recipients"
+      },
+      "hijab": {
+        "title": "Hijab",
+        "description": "Inheritance blockers"
+      },
+      "aul": {
+        "title": "Aul",
+        "description": "Adjustment if total > 1"
+      },
+      "note": "Quranic verses and fiqh principles are displayed in the results to maintain legal transparency."
+    }
+  },
+  "estateForm": {
+    "sectionTitle": "Estate Value Data",
+    "currencyBadge": "Rupiah",
+    "totalEstate": {
+      "label": "Total Estate",
+      "placeholder": "Example: 1000000000",
+      "hint": "Total assets of the deceased before deductions",
+      "error": "Total estate cannot be negative"
+    },
+    "debt": {
+      "label": "Debt",
+      "placeholder": "Enter total debt",
+      "hint": "Debts are paid before distribution",
+      "error": "Debt cannot be negative"
+    },
+    "will": {
+      "label": "Bequest",
+      "placeholder": "Maximum 1/3 after debt",
+      "hint": "Bequest applies to a maximum of one-third",
+      "error": "Bequest cannot be negative",
+      "limitError": "Bequest exceeds the 1/3 limit (max: {{maxWill}})"
+    },
+    "summary": {
+      "willLimit": "Bequest Limit (1/3)",
+      "netEstate": "Distributable Estate",
+      "safeStatus": "Safe to calculate",
+      "warningStatus": "Bequest amount needs correction"
+    }
+  },
+  "heirSelector": {
+    "title": "Heir List",
+    "selectedCount": "{{count}} types selected",
+    "heirNames": "Heir Names ({{type}}):",
+    "validationError": "At least one heir must be filled",
+    "invalidCount": "Invalid heir count",
+    "namesRequired": "Heir names must be filled when count is more than 1",
+    "hint": "Enter 0 if there are no heirs in that category.",
+    "resetButton": "Reset Heirs",
+    "types": {
+      "husband": {
+        "label": "Husband",
+        "description": "Male spouse"
+      },
+      "wife": {
+        "label": "Wife",
+        "description": "Female spouse"
+      },
+      "son": {
+        "label": "Son",
+        "description": "Male descendant"
+      },
+      "daughter": {
+        "label": "Daughter",
+        "description": "Female descendant"
+      },
+      "father": {
+        "label": "Father",
+        "description": "Biological father of deceased"
+      },
+      "mother": {
+        "label": "Mother",
+        "description": "Biological mother of deceased"
+      },
+      "paternal_grandfather": {
+        "label": "Grandfather",
+        "description": "Father of father"
+      },
+      "full_sister": {
+        "label": "Full Sister",
+        "description": "Same father and mother"
+      },
+      "paternal_half_sister": {
+        "label": "Paternal Half-Sister",
+        "description": "Same father"
+      },
+      "maternal_half_sibling": {
+        "label": "Maternal Half-Sibling",
+        "description": "Same mother"
+      }
+    }
+  },
+  "resultTable": {
+    "title": "Inheritance Distribution Results",
+    "subtitle": "Summary of each heir's distribution based on faraidh portions.",
+    "noResults": "No results yet. Complete the data then click calculate distribution.",
+    "exportButtons": {
+      "pdf": "Export PDF",
+      "pdfTitle": "Print results",
+      "json": "JSON",
+      "jsonTitle": "Export JSON",
+      "csv": "CSV",
+      "csvTitle": "Export CSV"
+    },
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "fraction": "Fraction",
+      "percentage": "Percentage",
+      "amount": "Rupiah",
+      "explanation": "Explanation"
+    },
+    "chart": {
+      "title": "Distribution Composition"
+    },
+    "summary": {
+      "totalEstate": "Total Estate",
+      "debt": "Debt",
+      "will": "Bequest",
+      "netEstate": "Distributable Estate"
+    },
+    "shariahNote": {
+      "title": "Shariah-compliant estate distribution",
+      "description": "Results calculated based on faraidh rules and heir composition."
+    }
+  },
+  "explanationPanel": {
+    "title": "Quranic Verses & Faraidh Principles",
+    "subtitle": "Legal basis explanations underlying the distribution for each heir.",
+    "specialConditions": "Special Conditions:",
+    "aulApplied": "<strong>Aul</strong> is applied because total portions exceed the distributable estate. All heir portions are adjusted proportionally.",
+    "noExplanation": "Run calculation to see the legal basis and principles."
+  },
+  "history": {
+    "title": "History",
+    "page": "Calculation History",
+    "subtitle": "View, review, and manage inheritance calculations that have been made.",
+    "refreshButton": "Refresh",
+    "stats": {
+      "totalHistory": "Total History",
+      "currentPage": "Current Page",
+      "perPage": "Per Page"
+    },
+    "loading": "Loading calculation history...",
+    "noHistory": {
+      "title": "No saved calculations yet",
+      "description": "Start a new calculation for history to appear on this page.",
+      "button": "Start New Calculation"
+    },
+    "item": {
+      "heirCount": "Heir Count",
+      "people": "people"
+    },
+    "buttons": {
+      "view": "View",
+      "export": "JSON",
+      "exportTitle": "Export as JSON",
+      "delete": "Delete",
+      "deleteTitle": "Delete",
+      "confirmDelete": "Are you sure you want to delete this calculation?"
+    },
+    "pagination": {
+      "page": "Page {{page}} of {{totalPages}}"
+    },
+    "status": {
+      "completed": "Completed",
+      "pending": "Pending",
+      "failed": "Failed"
+    }
+  },
+  "about": {
+    "title": "About",
+    "page": "About FaraidhCalc",
+    "subtitle": "Islamic inheritance calculation platform based on faraidh principles to assist the analysis process quickly, structured, and reviewable.",
+    "calculatorSection": {
+      "title": "Islamic Inheritance Calculator",
+      "description": "FaraidhCalc is a tool for calculating Islamic inheritance (faraidh) according to Shariah law based on the Quran and Sunnah."
+    },
+    "featuresSection": {
+      "title": "Features",
+      "accurate": "Accurate calculation based on Quranic verses",
+      "allHeirs": "Supports all major heir types",
+      "fractionBased": "Fraction-based calculation (no floating-point errors)",
+      "explanations": "Fiqh explanations for each distribution",
+      "references": "Quranic verse references"
+    },
+    "techStackSection": {
+      "title": "Technology Stack",
+      "frontend": "Frontend: Angular + Tailwind CSS",
+      "backend": "Backend: Rust + Axum",
+      "database": "Database: MySQL"
+    },
+    "disclaimerSection": {
+      "title": "Disclaimer",
+      "description": "This tool is for educational and informational purposes only. For legal matters, please consult with competent scholars or legal professionals."
+    }
+  },
+  "export": {
+    "failed": "Failed to export calculation."
+  }
+}

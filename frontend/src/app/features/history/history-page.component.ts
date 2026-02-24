@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Observable, combineLatest, map, take } from 'rxjs';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 
 import { CalculatorStateService, CalculationSummary } from '../../core';
 import { CardComponent, LoadingComponent } from '../../shared/components';
@@ -15,15 +16,15 @@ interface HistoryState {
 @Component({
   selector: 'app-history-page',
   standalone: true,
-  imports: [CommonModule, CardComponent, LoadingComponent],
+  imports: [CommonModule, CardComponent, LoadingComponent, TranslateModule],
   template: `
     <div class="mx-auto max-w-7xl space-y-6">
       <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Riwayat</p>
-            <h1 class="mt-1 text-3xl font-semibold text-slate-800">Riwayat Perhitungan</h1>
-            <p class="mt-1 text-sm text-slate-500">Lihat, tinjau ulang, dan kelola perhitungan waris yang sudah pernah dibuat.</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{{ 'history.title' | translate }}</p>
+            <h1 class="mt-1 text-3xl font-semibold text-slate-800">{{ 'history.page' | translate }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ 'history.subtitle' | translate }}</p>
           </div>
           <button
             (click)="refreshHistory()"
@@ -31,7 +32,7 @@ interface HistoryState {
             class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span>↻</span>
-            <span>Muat Ulang</span>
+            <span>{{ 'history.refreshButton' | translate }}</span>
           </button>
         </div>
       </div>
@@ -39,33 +40,33 @@ interface HistoryState {
       @if (state$ | async; as state) {
         <div class="grid gap-3 sm:grid-cols-3">
           <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Total Riwayat</p>
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">{{ 'history.stats.totalHistory' | translate }}</p>
             <p class="mt-1 text-2xl font-semibold text-slate-800">{{ state.pagination.total }}</p>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Halaman Aktif</p>
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">{{ 'history.stats.currentPage' | translate }}</p>
             <p class="mt-1 text-2xl font-semibold text-slate-800">{{ state.pagination.page }} / {{ state.pagination.totalPages }}</p>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Data per Halaman</p>
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">{{ 'history.stats.perPage' | translate }}</p>
             <p class="mt-1 text-2xl font-semibold text-slate-800">{{ state.pagination.limit }}</p>
           </div>
         </div>
 
         @if (state.isLoading && state.history.length === 0) {
           <app-card customClass="p-8">
-            <app-loading message="Memuat riwayat perhitungan..." />
+            <app-loading [message]="'history.loading' | translate" />
           </app-card>
         } @else if (state.history.length === 0) {
           <app-card customClass="p-8">
             <div class="py-10 text-center">
-              <p class="text-base font-medium text-slate-700">Belum ada perhitungan tersimpan</p>
-              <p class="mt-1 text-sm text-slate-500">Mulai kalkulasi baru agar riwayat tampil di halaman ini.</p>
+              <p class="text-base font-medium text-slate-700">{{ 'history.noHistory.title' | translate }}</p>
+              <p class="mt-1 text-sm text-slate-500">{{ 'history.noHistory.description' | translate }}</p>
               <button
                 (click)="goToCalculator()"
                 class="mt-5 inline-flex items-center justify-center rounded-xl bg-primary-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700"
               >
-                Mulai Perhitungan Baru
+                {{ 'history.noHistory.button' | translate }}
               </button>
             </div>
           </app-card>
@@ -91,8 +92,8 @@ interface HistoryState {
                 </div>
 
                 <div class="mb-4 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                  <span class="font-medium">Jumlah Ahli Waris</span>
-                  <span class="font-semibold text-slate-700">{{ item.heir_count }} orang</span>
+                  <span class="font-medium">{{ 'history.item.heirCount' | translate }}</span>
+                  <span class="font-semibold text-slate-700">{{ item.heir_count }} {{ 'history.item.people' | translate }}</span>
                 </div>
 
                 <div class="flex gap-2">
@@ -100,22 +101,22 @@ interface HistoryState {
                     (click)="viewCalculation(item.id)"
                     class="flex-1 rounded-lg bg-primary-800 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
                   >
-                    Lihat
+                    {{ 'history.buttons.view' | translate }}
                   </button>
                   <button
                     (click)="exportCalculation(item.id)"
                     class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50"
-                    title="Ekspor sebagai JSON"
+                    [title]="'history.buttons.exportTitle' | translate"
                   >
-                    JSON
+                    {{ 'history.buttons.export' | translate }}
                   </button>
                   <button
                     (click)="deleteCalculation(item.id)"
                     [disabled]="isDeleting(item.id)"
                     class="rounded-lg border border-error-500/40 px-3 py-2 text-xs font-semibold text-error-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    title="Hapus"
+                    [title]="'history.buttons.deleteTitle' | translate"
                   >
-                    Hapus
+                    {{ 'history.buttons.delete' | translate }}
                   </button>
                 </div>
               </article>
@@ -129,17 +130,17 @@ interface HistoryState {
                 [disabled]="state.pagination.page === 1"
                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Sebelumnya
+                {{ 'common.previous' | translate }}
               </button>
               <span class="text-sm font-medium text-slate-600">
-                Halaman {{ state.pagination.page }} dari {{ state.pagination.totalPages }}
+                {{ 'history.pagination.page' | translate: {page: state.pagination.page, totalPages: state.pagination.totalPages} }}
               </span>
               <button
                 (click)="goToPage(state.pagination.page + 1, state.pagination.totalPages)"
                 [disabled]="state.pagination.page === state.pagination.totalPages"
                 class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Berikutnya
+                {{ 'common.next' | translate }}
               </button>
             </div>
           }
@@ -156,6 +157,7 @@ interface HistoryState {
 export class HistoryPageComponent implements OnInit {
   private readonly stateService = inject(CalculatorStateService);
   private readonly router = inject(Router);
+  private translate = inject(TranslateService);
 
   // Observable streams
   readonly history$ = this.stateService.history$;
@@ -210,7 +212,7 @@ export class HistoryPageComponent implements OnInit {
   }
 
   deleteCalculation(id: string): void {
-    if (!confirm('Apakah Anda yakin ingin menghapus perhitungan ini?')) {
+    if (!confirm(this.translate.instant('history.buttons.confirmDelete'))) {
       return;
     }
 

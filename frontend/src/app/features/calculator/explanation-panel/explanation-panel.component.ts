@@ -1,6 +1,8 @@
 import { Component, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslateModule } from '@ngx-translate/core';
 import type { HeirDistribution } from '../../../core/models';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 interface ExplanationBlock {
   heir: string;
@@ -11,17 +13,17 @@ interface ExplanationBlock {
 @Component({
   selector: 'app-explanation-panel',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslateModule],
   template: `
     <div class="space-y-4">
       <div>
-        <h3 class="text-xl font-semibold text-slate-800">Ayat & Kaidah Faraidh</h3>
-        <p class="mt-1 text-sm text-slate-500">Penjelasan dasar hukum yang mendasari pembagian untuk setiap ahli waris.</p>
+        <h3 class="text-xl font-semibold text-slate-800">{{ 'explanationPanel.title' | translate }}</h3>
+        <p class="mt-1 text-sm text-slate-500">{{ 'explanationPanel.subtitle' | translate }}</p>
       </div>
 
       @if (warnings() && warnings().length > 0) {
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p class="mb-2 text-sm font-medium text-amber-800">Kondisi Khusus:</p>
+          <p class="mb-2 text-sm font-medium text-amber-800">{{ 'explanationPanel.specialConditions' | translate }}</p>
           <ul class="space-y-1 text-sm text-amber-700">
             @for (warning of warnings(); track $index) {
               <li>• {{ warning }}</li>
@@ -32,15 +34,13 @@ interface ExplanationBlock {
 
       @if (hasAul()) {
         <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <p class="text-sm text-blue-800">
-            <strong>Aul</strong> diterapkan karena total bagian melebihi harta dibagikan. Bagian seluruh ahli waris disesuaikan secara proporsional.
-          </p>
+          <p class="text-sm text-blue-800" [innerHTML]="'explanationPanel.aulApplied' | translate"></p>
         </div>
       }
 
       @if (explanations().length === 0) {
         <div class="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">
-          Jalankan perhitungan untuk melihat dasar ayat dan kaidah.
+          {{ 'explanationPanel.noExplanation' | translate }}
         </div>
       } @else {
         <div class="space-y-3">

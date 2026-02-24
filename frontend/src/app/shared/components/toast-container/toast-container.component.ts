@@ -1,12 +1,13 @@
 import { Component, inject, OnDestroy, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { ToastNotificationService, Toast, TOAST_CONFIG } from '../../../core/services/toast-notification.service';
 
 @Component({
   selector: 'app-toast-container',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslateModule],
   template: `
     <div
       [class]="containerClasses()"
@@ -22,7 +23,7 @@ import { ToastNotificationService, Toast, TOAST_CONFIG } from '../../../core/ser
           <div class="flex items-start">
             <span class="flex-shrink-0 text-lg">{{ getIcon(toast.type) }}</span>
             <div class="ml-3 flex-1">
-              <p class="text-sm font-medium">{{ toast.message }}</p>
+              <p class="text-sm font-medium">{{ toast.message | translate }}</p>
             </div>
             @if (toast.dismissible !== false) {
               <button

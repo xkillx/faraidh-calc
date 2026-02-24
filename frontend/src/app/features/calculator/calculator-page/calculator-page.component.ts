@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Observable, combineLatest, map, Subscription, take } from 'rxjs';
+import { TranslateModule } from '@ngx-translate/core';
 
 import { CalculatorStateService, ToastNotificationService } from '../../../core';
 import { CardComponent, ButtonComponent, LoadingComponent, AlertComponent } from '../../../shared/components';
@@ -18,6 +19,7 @@ type UiHeirInput = { type: string; count: number; names?: string[] };
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    TranslateModule,
     CardComponent,
     ButtonComponent,
     LoadingComponent,
@@ -32,22 +34,22 @@ type UiHeirInput = { type: string; count: number; names?: string[] };
       <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Dashboard</p>
-            <h1 class="mt-1 text-3xl font-semibold text-slate-800">Kalkulator Faraidh</h1>
-            <p class="mt-1 text-sm text-slate-500">Hitung pembagian warisan Islam secara sistematis, transparan, dan sesuai kaidah fiqih.</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{{ 'nav.dashboard' | translate }}</p>
+            <h1 class="mt-1 text-3xl font-semibold text-slate-800">{{ 'calculator.title' | translate }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ 'calculator.subtitle' | translate }}</p>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center text-xs sm:min-w-[340px]">
             <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-              <p class="font-semibold text-slate-700">Input Harta</p>
-              <p class="mt-0.5 text-slate-500">Langkah 1</p>
+              <p class="font-semibold text-slate-700">{{ 'calculator.step1.title' | translate }}</p>
+              <p class="mt-0.5 text-slate-500">{{ 'calculator.step1.label' | translate }}</p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-              <p class="font-semibold text-slate-700">Pilih Ahli Waris</p>
-              <p class="mt-0.5 text-slate-500">Langkah 2</p>
+              <p class="font-semibold text-slate-700">{{ 'calculator.step2.title' | translate }}</p>
+              <p class="mt-0.5 text-slate-500">{{ 'calculator.step2.label' | translate }}</p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-              <p class="font-semibold text-slate-700">Lihat Hasil</p>
-              <p class="mt-0.5 text-slate-500">Langkah 3</p>
+              <p class="font-semibold text-slate-700">{{ 'calculator.step3.title' | translate }}</p>
+              <p class="mt-0.5 text-slate-500">{{ 'calculator.step3.label' | translate }}</p>
             </div>
           </div>
         </div>
@@ -55,14 +57,14 @@ type UiHeirInput = { type: string; count: number; names?: string[] };
 
       <div class="grid gap-6 xl:grid-cols-12">
         <div class="xl:col-span-7">
-          <app-card title="Masukkan Data" subtitle="Isi nilai harta, hutang, wasiat, dan komposisi ahli waris untuk memulai kalkulasi" customClass="p-6">
+          <app-card [title]="'calculator.card.title' | translate" [subtitle]="'calculator.card.subtitle' | translate" customClass="p-6">
             <app-estate-form
               (valueChanges)="onEstateChange($event)"
               (formValid)="onFormValidityChange($event)"
             />
 
             <div class="mt-5 border-t border-slate-200 pt-5">
-              <h3 class="mb-3 text-sm font-semibold text-slate-700">Ahli Waris</h3>
+              <h3 class="mb-3 text-sm font-semibold text-slate-700">{{ 'calculator.heirsSection' | translate }}</h3>
               <app-heir-selector (heirsChange)="onHeirsChange($event)" />
             </div>
 
@@ -74,110 +76,112 @@ type UiHeirInput = { type: string; count: number; names?: string[] };
                 [loading]="isCalculating"
                 class="min-w-[180px] flex-1"
               >
-                Hitung Pembagian
+                {{ 'calculator.calculateButton' | translate }}
               </app-button>
               <app-button variant="secondary" (click)="reset()" class="min-w-[140px] flex-1">
-                Reset
+                {{ 'common.reset' | translate }}
               </app-button>
             </div>
           </app-card>
         </div>
 
         <div class="space-y-6 xl:col-span-5">
-          <app-card title="Alur Penggunaan" subtitle="Panduan singkat agar hasil perhitungan lebih akurat" customClass="p-6">
+          <app-card [title]="'calculator.guideCard.title' | translate" [subtitle]="'calculator.guideCard.subtitle' | translate" customClass="p-6">
             <ol class="space-y-3 text-sm text-slate-600">
               <li class="flex items-start gap-3">
                 <span class="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">1</span>
-                <p>Masukkan total harta, hutang, dan wasiat sesuai data yang sudah diverifikasi.</p>
+                <p>{{ 'calculator.guideCard.step1' | translate }}</p>
               </li>
               <li class="flex items-start gap-3">
                 <span class="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">2</span>
-                <p>Pilih seluruh ahli waris yang berhak agar aturan hijab dan asabah diterapkan tepat.</p>
+                <p>{{ 'calculator.guideCard.step2' | translate }}</p>
               </li>
               <li class="flex items-start gap-3">
                 <span class="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">3</span>
-                <p>Jalankan kalkulasi lalu tinjau tabel distribusi dan penjelasan fiqih sebelum dibagikan.</p>
+                <p>{{ 'calculator.guideCard.step3' | translate }}</p>
               </li>
             </ol>
           </app-card>
 
-          <app-card title="Aturan Faraidh" subtitle="Modul hukum yang dipakai dalam mesin perhitungan" customClass="p-6">
+          <app-card [title]="'calculator.rulesCard.title' | translate" [subtitle]="'calculator.rulesCard.subtitle' | translate" customClass="p-6">
             <div class="grid grid-cols-2 gap-3 text-sm">
               <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p class="font-semibold text-slate-800">Ashabul Furudh</p>
-                <p class="text-slate-500">Pemilik bagian tetap</p>
+                <p class="font-semibold text-slate-800">{{ 'calculator.rulesCard.ashabulFurudh.title' | translate }}</p>
+                <p class="text-slate-500">{{ 'calculator.rulesCard.ashabulFurudh.description' | translate }}</p>
               </div>
               <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p class="font-semibold text-slate-800">Asabah</p>
-                <p class="text-slate-500">Penerima sisa harta</p>
+                <p class="font-semibold text-slate-800">{{ 'calculator.rulesCard.asabah.title' | translate }}</p>
+                <p class="text-slate-500">{{ 'calculator.rulesCard.asabah.description' | translate }}</p>
               </div>
               <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p class="font-semibold text-slate-800">Hijab</p>
-                <p class="text-slate-500">Penghalang waris</p>
+                <p class="font-semibold text-slate-800">{{ 'calculator.rulesCard.hijab.title' | translate }}</p>
+                <p class="text-slate-500">{{ 'calculator.rulesCard.hijab.description' | translate }}</p>
               </div>
               <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p class="font-semibold text-slate-800">Aul</p>
-                <p class="text-slate-500">Penyesuaian jika total > 1</p>
+                <p class="font-semibold text-slate-800">{{ 'calculator.rulesCard.aul.title' | translate }}</p>
+                <p class="text-slate-500">{{ 'calculator.rulesCard.aul.description' | translate }}</p>
               </div>
             </div>
 
             <div class="mt-4 rounded-xl border border-primary-100 bg-primary-50 p-3 text-sm leading-relaxed text-primary-700">
-              Penjelasan ayat dan kaidah fiqih ditampilkan pada hasil untuk menjaga transparansi hukum.
+              {{ 'calculator.rulesCard.note' | translate }}
             </div>
           </app-card>
         </div>
       </div>
 
-      <div id="calculation-results" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <h2 class="text-lg font-semibold text-slate-800">Output Perhitungan</h2>
-          <p class="text-xs text-slate-500">Hasil otomatis dari data yang diinput</p>
-        </div>
+      @if (hasOutput()) {
+        <div id="calculation-results" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <h2 class="text-lg font-semibold text-slate-800">{{ 'calculator.outputSection.title' | translate }}</h2>
+            <p class="text-xs text-slate-500">{{ 'calculator.outputSection.subtitle' | translate }}</p>
+          </div>
 
-        @if (error$ | async; as error) {
-          <app-alert type="error" [message]="error.message" [dismissible]="true" (close)="clearError()" />
-        }
+          @if (error$ | async; as error) {
+            <app-alert type="error" [message]="error.message" [dismissible]="true" (close)="clearError()" />
+          }
 
-        @if (isLoading$ | async) {
-          <app-card customClass="p-6">
-            <app-loading message="Menghitung pembagian warisan..." />
-          </app-card>
-        }
-
-        @if (calculationWithLoading$ | async; as data) {
-          @if (data.calculation) {
-            <app-card customClass="p-5">
-              <app-result-table
-                [distributions]="data.calculation.heirs"
-                [gross]="data.calculation.estate.gross"
-                [net]="data.calculation.estate.net"
-                [debt]="data.calculation.estate.debt"
-                [will]="data.calculation.estate.will"
-                (print)="onPrint()"
-                (exportJson)="onExport('json')"
-                (exportCsv)="onExport('csv')"
-              />
-            </app-card>
-
-            <app-card customClass="p-5">
-              <app-explanation-panel
-                [distributions]="data.calculation.heirs"
-                [warnings]="data.calculation.warnings"
-                [hasAul]="data.calculation.has_aul"
-              />
-            </app-card>
-          } @else {
+          @if (isLoading$ | async) {
             <app-card customClass="p-6">
-              <p class="text-sm text-slate-500">Belum ada hasil pembagian. Lengkapi data lalu klik tombol hitung untuk menampilkan distribusi warisan.</p>
+              <app-loading [message]="'calculator.loadingMessage' | translate" />
             </app-card>
           }
-        }
 
-        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
-          <app-button variant="secondary" (click)="onExport('json')" [disabled]="!(currentCalculation$ | async)">Bagikan JSON</app-button>
-          <app-button variant="primary" (click)="onPrint()" [disabled]="!(currentCalculation$ | async)">Bagikan Hasil</app-button>
+          @if (calculationWithLoading$ | async; as data) {
+            @if (data.calculation) {
+              <app-card customClass="p-5">
+                <app-result-table
+                  [distributions]="data.calculation.heirs"
+                  [gross]="data.calculation.estate.gross"
+                  [net]="data.calculation.estate.net"
+                  [debt]="data.calculation.estate.debt"
+                  [will]="data.calculation.estate.will"
+                  (print)="onPrint()"
+                  (exportJson)="onExport('json')"
+                  (exportCsv)="onExport('csv')"
+                />
+              </app-card>
+
+              <app-card customClass="p-5">
+                <app-explanation-panel
+                  [distributions]="data.calculation.heirs"
+                  [warnings]="data.calculation.warnings"
+                  [hasAul]="data.calculation.has_aul"
+                />
+              </app-card>
+            } @else {
+              <app-card customClass="p-6">
+                <p class="text-sm text-slate-500">{{ 'calculator.noResults' | translate }}</p>
+              </app-card>
+            }
+          }
+
+          <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
+            <app-button variant="secondary" (click)="onExport('json')" [disabled]="!(currentCalculation$ | async)">{{ 'calculator.shareButtons.json' | translate }}</app-button>
+            <app-button variant="primary" (click)="onPrint()" [disabled]="!(currentCalculation$ | async)">{{ 'calculator.shareButtons.result' | translate }}</app-button>
+          </div>
         </div>
-      </div>
+      }
     </div>
   `,
 })
@@ -210,6 +214,20 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
     map(([calculation, isLoading]) => ({ calculation, isLoading }))
   );
 
+  // Observable to determine if output section should be shown
+  readonly hasOutput$ = combineLatest([
+    this.currentCalculation$,
+    this.isLoading$,
+    this.error$
+  ]).pipe(
+    map(([calculation, isLoading, error]) => {
+      return !!(calculation || isLoading || error);
+    })
+  );
+
+  // Track if we should show output
+  private _hasOutput = false;
+
   ngOnInit(): void {
     // Watch for calculation changes to scroll to results
     const scrollSub = this.currentCalculation$.subscribe(calculation => {
@@ -219,6 +237,12 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
       }
     });
     this.subscriptions.push(scrollSub);
+
+    // Watch for output visibility state
+    const outputSub = this.hasOutput$.subscribe(hasOutput => {
+      this._hasOutput = hasOutput;
+    });
+    this.subscriptions.push(outputSub);
   }
 
   ngOnDestroy(): void {
@@ -252,6 +276,10 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
     );
   }
 
+  hasOutput(): boolean {
+    return this._hasOutput;
+  }
+
   calculate(): void {
     if (!this.canCalculate()) {
       return;
@@ -272,11 +300,11 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: () => {
         this.isCalculating = false;
-        this.toastService.success('Perhitungan berhasil dilakukan!');
+        this.toastService.success('calculator.calculationSuccess');
       },
       error: (err: any) => {
         this.isCalculating = false;
-        this.toastService.error(err.message || 'Perhitungan gagal. Silakan coba lagi.');
+        this.toastService.error('calculator.calculationError');
       },
     });
   }
@@ -348,7 +376,7 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
             this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.json`, 'application/json');
           },
           error: (err: any) => {
-            this.toastService.error(err.message || 'Gagal export kalkulasi.');
+            this.toastService.error('export.failed');
           },
         });
       } else if (format === 'csv') {
@@ -357,7 +385,7 @@ export class CalculatorPageComponent implements OnInit, OnDestroy {
             this.downloadBlob(blob, `faraidh-calculation-${calculation.id}.csv`, 'text/csv');
           },
           error: (err: any) => {
-            this.toastService.error(err.message || 'Gagal export kalkulasi.');
+            this.toastService.error('export.failed');
           },
         });
       }
